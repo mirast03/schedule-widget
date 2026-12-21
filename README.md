@@ -48,22 +48,22 @@ Needs macOS 13 or newer and Swift (Xcode or the Command Line Tools: `xcode-selec
 
 ```sh
 cd mac
-./build.sh install     # build, copy to ~/Applications/Schedule.app, start now and at login
+./build.sh install     # build, copy to ~/Applications/Schedule Widget.app, start now and at login
 ./build.sh uninstall   # remove the app and the login item (your schedule is kept)
 ./build.sh test        # run schema/test-cases.json against the Swift code
-./build.sh             # only build mac/build/Schedule.app
+./build.sh             # only build mac/build/Schedule Widget.app
 ```
 
 ### Getting the schedule into the widget
 
 1. Open the editor in a browser on the Mac → ⚙ → **Widgets** → **Send to Mac widget**.
-2. The browser asks whether to open “Schedule”: allow it. The widget shows the new schedule at once.
+2. The browser asks whether to open “Schedule Widget”: allow it. The widget shows the new schedule at once.
 
 Send again after every change in the editor. Other ways, from the menu bar icon: **Paste schedule from clipboard** (after *Copy code* in the editor) or **Open schedule file…** (a `schedule.json` saved by the editor).
 
 The widget keeps the schedule in `~/Library/Application Support/io.github.mirast03.schedulewidget/schedule.json` (the previous one in `schedule.previous.json`) and reloads it when the file changes.
 
-GitHub Actions tests and builds the app on every change ([.github/workflows/mac.yml](.github/workflows/mac.yml)); the zipped app is attached to each run. The app is not notarized, so a downloaded copy needs a right click → *Open* the first time. Building it yourself with `./build.sh install` avoids that.
+GitHub Actions tests and builds the app on every change ([.github/workflows/mac.yml](.github/workflows/mac.yml)); the zipped app is attached to each run. The app is called *Schedule Widget* so it does not clash with the editor installed from Safari (*File → Add to Dock*), which macOS names *Schedule*. The app is not notarized, so a downloaded copy needs a right click → *Open* the first time. Building it yourself with `./build.sh install` avoids that.
 
 ## Repository layout
 
