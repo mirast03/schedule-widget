@@ -6,11 +6,39 @@ No server and no sign-up. Your schedule stays on your devices and moves between 
 
 | Part | Technology | Status |
 |---|---|---|
-| Editor (web app, works offline) | TypeScript, React, Vite, PWA | in progress |
+| Editor (web app, works offline) | TypeScript, React, Vite, PWA | ready: https://mirast03.github.io/schedule-widget/ |
 | Mac widget | SwiftUI | planned |
 | iPhone widget | [Scriptable](https://scriptable.app) (free app) | planned |
 | Android widget | Capacitor + Jetpack Glance | later |
 | Windows widget | Tauri 2 | later |
+
+## Editor
+
+Open https://mirast03.github.io/schedule-widget/. The main screen is the widget; the small gear opens the settings:
+
+- **Calendar**: pick a day. Dots show its classes in their subject colors.
+- **Every Monday** (bottom left of the calendar): on, the day's classes repeat every week; off, they stay only on that date.
+- **Add class**: subject, color, start (10 minutes after the previous class), duration (50 minutes by default), room. Overlapping classes get a warning.
+- **Copy day** to another day, adding to or replacing its classes.
+- **Subjects**, **Language** (English, Kazakh, Russian), **Backup & transfer** (file, code, import).
+
+Install it as an app: on iPhone, Safari → Share → *Add to Home Screen*; on a computer, the install icon in Chrome's or Edge's address bar, or *File → Add to Dock* in Safari. It works offline.
+
+### Run locally
+
+Needs Node.js 20.19 or newer.
+
+```sh
+cd editor
+npm install
+npm run dev      # http://localhost:5173/schedule-widget/ (also on your phone via the Network address)
+npm test         # logic tests, including schema/test-cases.json
+npm run build    # production build in editor/dist
+```
+
+For checking: `?now=2027-01-11T09:20` fakes the clock, `?demo` shows the example schedule without saving anything.
+
+Every push to `main` that touches `editor/` or `schema/` is tested, built and published to GitHub Pages by [.github/workflows/editor.yml](.github/workflows/editor.yml).
 
 ## Repository layout
 
