@@ -2,12 +2,41 @@
 import AppKit
 import SwiftUI
 
+/// Redraws the widget only as often as its contents change, and not at all while it is paused.
 final class Clock: ObservableObject {
     @Published var now = Date()
+    /// When to redraw next, given the current time.
+    var nextTick: (Date) -> Date = { $0 }
+    /// Called after every redraw.
+    var onTick: () -> Void = {}
     private var timer: Timer?
-    init(tick: Bool = true) {
-        guard tick else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.now = Date() }
+    private(set) var isPaused = true
+
+    init(now: Date = Date()) { self.now = now }
+
+    func pause() {
+        isPaused = true
+        timer?.invalidate()
+        timer = nil
+    }
+
+    /// Redraws now and schedules the next redraw.
+    func resume() {
+        isPaused = false
+        tick()
+    }
+
+    private func tick() {
+        timer?.invalidate()
+        guard !isPaused else { return }
+        now = Date()
+        onTick()
+        let next = nextTick(now)
+        let t = Timer(fire: next, interval: 0, repeats: false) { [weak self] _ in self?.tick() }
+        // Lets macOS group the wake-up with others; small enough that the clock never looks late.
+        t.tolerance = next.timeIntervalSince(now) > 2 ? 0.5 : 0.05
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
     }
 }
 

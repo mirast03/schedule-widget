@@ -1,9 +1,13 @@
 // The desktop widget app: a borderless window on the desktop and a menu bar icon.
 import AppKit
+import Combine
+import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
 
 let editorURL = URL(string: "https://mirast03.github.io/schedule-widget/#/settings")!
+/// See it with: log stream --predicate 'subsystem == "io.github.mirast03.schedulewidget"' --level debug
+let log = Logger(subsystem: "io.github.mirast03.schedulewidget", category: "widget")
 
 /// Keeps the schedule in ~/Library/Application Support/io.github.mirast03.schedulewidget/schedule.json.
 final class Store: ObservableObject {
@@ -16,9 +20,24 @@ final class Store: ObservableObject {
     private var loadedModified: Date?
     private var noticeTimer: Timer?
 
+    private var watcher: DispatchSourceFileSystemObject?
+
     init(file: URL = Store.folder.appendingPathComponent("schedule.json")) {
         self.file = file
         load()
+    }
+
+    /// Reloads when the schedule file changes on disk (macOS tells us; nothing is polled).
+    func watch() {
+        let dir = file.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fd = open(dir.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
+        source.setEventHandler { [weak self] in self?.reloadIfChanged() }
+        source.setCancelHandler { close(fd) }
+        source.resume()
+        watcher = source
     }
 
     private var modified: Date? {
@@ -32,7 +51,7 @@ final class Store: ObservableObject {
         schedule = try? ScheduleFile.parse(data)
     }
 
-    /// Picks up changes made to the file by hand.
+    /// Picks up changes made to the file by other programs.
     func reloadIfChanged() {
         if modified != loadedModified { load() }
     }
@@ -159,11 +178,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         barMenu.delegate = self
         statusItem.menu = barMenu
 
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            self?.store.reloadIfChanged()
-            self?.fitWindow()
+        // Redraw only when something on the widget changes, and only while it can be seen.
+        clock.nextTick = { [weak self] now in nextRedraw(self?.store.schedule, now: now) }
+        clock.onTick = { [weak self] in
+            log.debug("redraw")
+            DispatchQueue.main.async { self?.fitWindow() }
         }
+        store.watch()
+        storeChanges = store.objectWillChange.sink { [weak self] in
+            // After the change: redraw at once (a new schedule may need a different tick).
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if !self.clock.isPaused { self.clock.resume() }
+                self.fitWindow()
+            }
+        }
+        let nc = NotificationCenter.default, ws = NSWorkspace.shared.notificationCenter
+        nc.addObserver(self, selector: #selector(updateRunning), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification,
+                     NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification,
+                     NSWorkspace.didWakeNotification] {
+            ws.addObserver(self, selector: #selector(updateRunning(_:)), name: name, object: nil)
+        }
+
         if !isHiddenByUser { window.orderFront(nil) }
+        updateRunning()
+    }
+
+    private var storeChanges: AnyCancellable?
+    private var screensAsleep = false
+
+    /// Pauses the clock while the widget is hidden, covered by windows, the screen is off or locked.
+    @objc func updateRunning(_ note: Notification? = nil) {
+        switch note?.name {
+        case NSWorkspace.screensDidSleepNotification?, NSWorkspace.sessionDidResignActiveNotification?: screensAsleep = true
+        case NSWorkspace.screensDidWakeNotification?, NSWorkspace.sessionDidBecomeActiveNotification?, NSWorkspace.didWakeNotification?: screensAsleep = false
+        default: break
+        }
+        let covered = !window.occlusionState.contains(.visible)
+        let visible = !isHiddenByUser && !screensAsleep && !covered
+        if visible && clock.isPaused {
+            log.notice("resume")
+            clock.resume()
+        } else if !visible && !clock.isPaused {
+            log.notice("pause (hidden: \(self.isHiddenByUser), screen off or locked: \(self.screensAsleep), covered: \(covered))")
+            clock.pause()
+        }
     }
 
     /// Resizes the window to the widget, keeping its top left corner in place.
@@ -202,6 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func setHidden(_ hidden: Bool) {
         isHiddenByUser = hidden
         if hidden { window.orderOut(nil) } else { window.orderFront(nil) }
+        updateRunning()
     }
 
     @objc func openEditor() { NSWorkspace.shared.open(editorURL) }
@@ -254,8 +315,7 @@ struct Main {
         if args.count >= 4, args[1] == "--snapshot" {
             let f = DateFormatter()
             f.dateFormat = "yyyy-MM-dd HH:mm"
-            let clock = Clock(tick: false)
-            clock.now = f.date(from: args[3]) ?? Date()
+            let clock = Clock(now: f.date(from: args[3]) ?? Date())
             let store = args.count >= 5 ? Store(file: URL(fileURLWithPath: args[4])) : Store()
             MainActor.assumeIsolated {
                 let r = ImageRenderer(content: WidgetView(clock: clock, store: store, snapshot: true).padding(16).background(Color(white: 0.35)))
