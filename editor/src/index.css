@@ -744,3 +744,23 @@ textarea {
 .help-link:hover {
   text-decoration: underline;
 }
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.steps p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.steps .help-link {
+  margin-top: 0;
+}
