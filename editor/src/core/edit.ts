@@ -1,0 +1,98 @@
+// Pure functions that return an edited copy of the schedule.
+import type { Lesson, Schedule, Subject } from './types'
+import { nextColor } from './colors'
+import { lessonsOn } from './schedule'
+import { isoWeekday, parseDateKey } from './time'
+
+export function newId(): string {
+  // crypto.randomUUID needs a secure context, which a phone opening http://<laptop-ip> is not.
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+function touch(s: Schedule, patch: Partial<Schedule>): Schedule {
+  return { ...s, ...patch, updatedAt: new Date().toISOString() }
+}
+
+export function findSubjectByName(s: Schedule, name: string): Subject | undefined {
+  const key = name.trim().toLocaleLowerCase()
+  return s.subjects.find((x) => x.name.trim().toLocaleLowerCase() === key)
+}
+
+/** Returns the subject with this name, creating it if needed, and applies `color` when given. */
+export function ensureSubject(s: Schedule, name: string, color?: string): [Schedule, Subject] {
+  const existing = findSubjectByName(s, name)
+  if (existing) {
+    if (!color || color === existing.color) return [s, existing]
+    const updated = { ...existing, color }
+    return [touch(s, { subjects: s.subjects.map((x) => (x.id === existing.id ? updated : x)) }), updated]
+  }
+  const subject: Subject = { id: newId(), name: name.trim(), color: color ?? nextColor(s.subjects.map((x) => x.color)) }
+  return [touch(s, { subjects: [...s.subjects, subject] }), subject]
+}
+
+export function updateSubject(s: Schedule, id: string, patch: Partial<Omit<Subject, 'id'>>): Schedule {
+  return touch(s, { subjects: s.subjects.map((x) => (x.id === id ? { ...x, ...patch } : x)) })
+}
+
+/** Deletes a subject together with all of its classes. */
+export function deleteSubject(s: Schedule, id: string): Schedule {
+  return touch(s, { subjects: s.subjects.filter((x) => x.id !== id), lessons: s.lessons.filter((l) => l.subjectId !== id) })
+}
+
+export function saveLesson(s: Schedule, lesson: Lesson): Schedule {
+  const exists = s.lessons.some((l) => l.id === lesson.id)
+  return touch(s, { lessons: exists ? s.lessons.map((l) => (l.id === lesson.id ? lesson : l)) : [...s.lessons, lesson] })
+}
+
+export function deleteLesson(s: Schedule, id: string): Schedule {
+  return touch(s, { lessons: s.lessons.filter((l) => l.id !== id) })
+}
+
+/** Turns a weekly class into a one-off class on `date`, or a one-off class into a weekly one. */
+export function withRepeat(l: Lesson, weekly: boolean, date: string): Lesson {
+  const { id, subjectId, start, duration, room } = l
+  const base = { id, subjectId, start, duration, room }
+  return weekly
+    ? { ...base, repeat: 'weekly', weekday: isoWeekday(parseDateKey(date)) }
+    : { ...base, repeat: 'once', date }
+}
+
+/**
+ * The "Every Monday" switch of a day.
+ * On: the day's one-off classes become weekly. Off: the weekly classes of that weekday stay only on `date`.
+ */
+export function setDayWeekly(s: Schedule, date: string, weekly: boolean): Schedule {
+  const ids = new Set(
+    lessonsOn(s, date)
+      .map((o) => o.lesson)
+      .filter((l) => (weekly ? l.repeat === 'once' : l.repeat === 'weekly'))
+      .map((l) => l.id),
+  )
+  if (ids.size === 0) return s
+  return touch(s, { lessons: s.lessons.map((l) => (ids.has(l.id) ? withRepeat(l, weekly, date) : l)) })
+}
+
+export type CopyMode = 'add' | 'replace'
+
+/**
+ * Copies the classes of `from` to `to`. Weekly classes stay weekly (on the new weekday),
+ * one-off classes stay one-off (on the new date).
+ */
+export function copyDay(s: Schedule, from: string, to: string, mode: CopyMode): Schedule {
+  if (from === to) return s
+  const sameWeekday = isoWeekday(parseDateKey(from)) === isoWeekday(parseDateKey(to))
+  // On the same weekday the weekly classes are already there.
+  const source = lessonsOn(s, from)
+    .map((o) => o.lesson)
+    .filter((l) => !(sameWeekday && l.repeat === 'weekly'))
+  const removed = new Set(
+    mode === 'replace'
+      ? lessonsOn(s, to)
+          .map((o) => o.lesson)
+          .filter((l) => !(sameWeekday && l.repeat === 'weekly'))
+          .map((l) => l.id)
+      : [],
+  )
+  const copies = source.map((l) => ({ ...withRepeat(l, l.repeat === 'weekly', to), id: newId() }))
+  return touch(s, { lessons: [...s.lessons.filter((l) => !removed.has(l.id)), ...copies] })
+}
