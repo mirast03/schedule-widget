@@ -5,9 +5,9 @@ name: Editor
 on:
   push:
     branches: [main]
-    paths: ['editor/**', 'schema/**', '.github/workflows/editor.yml']
+    paths: ['editor/**', 'schema/**', 'ios-scriptable/**', '.github/workflows/editor.yml']
   pull_request:
-    paths: ['editor/**', 'schema/**', '.github/workflows/editor.yml']
+    paths: ['editor/**', 'schema/**', 'ios-scriptable/**', '.github/workflows/editor.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,8 +32,12 @@ jobs:
           cache-dependency-path: editor/package-lock.json
       - run: npm ci
       - run: npx oxlint
+      - name: Lint the iPhone script
+        run: cd .. && editor/node_modules/.bin/oxlint -c editor/.oxlintrc.json ios-scriptable
       - run: npm test
       - run: npm run build
+      - name: The committed iPhone script matches its sources
+        run: git diff --exit-code -- "../ios-scriptable/Schedule Widget.js"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: editor/dist

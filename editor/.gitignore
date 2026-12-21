@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Copied from ios-scriptable at build time
+public/schedule-widget.js

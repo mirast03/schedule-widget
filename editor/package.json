@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run build:scriptable && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:scriptable": "tsc -p tsconfig.scriptable.json && vite build --config vite.scriptable.config.ts && cp '../ios-scriptable/Schedule Widget.js' public/schedule-widget.js"
   },
   "dependencies": {
     "react": "^19.3.1",
