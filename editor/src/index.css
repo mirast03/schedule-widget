@@ -127,14 +127,14 @@ textarea:focus-visible {
 @media (min-width: 860px) {
   .s-grid {
     grid-template-columns: minmax(340px, 400px) 1fr;
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
   }
   .s-grid > .card {
     grid-column: 1;
   }
   .s-grid > .s-day {
     grid-column: 2;
-    grid-row: 1 / span 4;
+    grid-row: 1 / span 5;
   }
 }
 .card {
@@ -728,4 +728,19 @@ textarea {
   font-size: 13px;
   word-break: break-all;
   resize: vertical;
+}
+
+/* Widgets */
+.btn.wide {
+  width: 100%;
+}
+.help-link {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--accent);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+.help-link:hover {
+  text-decoration: underline;
 }

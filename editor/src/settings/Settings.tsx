@@ -14,6 +14,7 @@ import { DayPanel } from './DayPanel'
 import { LanguageCard } from './LanguageCard'
 import { LessonForm } from './LessonForm'
 import { SubjectsCard } from './SubjectsCard'
+import { WidgetsCard } from './WidgetsCard'
 
 interface Props {
   schedule: Schedule
@@ -104,6 +105,7 @@ export function Settings({ schedule, setSchedule, now, onBack }: Props) {
 
         <SubjectsCard schedule={schedule} setSchedule={setSchedule} />
         <LanguageCard schedule={schedule} setSchedule={setSchedule} />
+        <WidgetsCard schedule={schedule} />
         <DataCard schedule={schedule} setSchedule={setSchedule} />
       </div>
 
