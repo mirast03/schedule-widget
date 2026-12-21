@@ -95,6 +95,8 @@ const en = {
   clearAllQ: 'Delete all subjects and classes?',
   clearAllText: 'Save a file first if you may need it later.',
   deleted: 'Deleted',
+  nameTaken: 'Another subject already has this name',
+  changeColor: 'Change color',
   ok: 'OK',
 }
 
@@ -187,6 +189,8 @@ const ru: Dict = {
   clearAllQ: 'Удалить все предметы и пары?',
   clearAllText: 'Если может пригодиться, сначала сохраните файл.',
   deleted: 'Удалено',
+  nameTaken: 'Предмет с таким названием уже есть',
+  changeColor: 'Изменить цвет',
   ok: 'OK',
 }
 
@@ -276,6 +280,8 @@ const kk: Dict = {
   clearAllQ: 'Барлық пәндер мен сабақтарды жою керек пе?',
   clearAllText: 'Кейін қажет болуы мүмкін болса, алдымен файлды сақтаңыз.',
   deleted: 'Жойылды',
+  nameTaken: 'Мұндай атаумен пән бар',
+  changeColor: 'Түсін өзгерту',
   ok: 'OK',
 }
 
@@ -298,6 +304,12 @@ const UNITS: Record<Lang, { d: string; h: string; m: string }> = {
   kk: { d: ' күн', h: ' сағ', m: ' мин' },
 }
 
+// Some browsers (desktop Chrome) ship without Kazakh date names, so Kazakh is spelled out here.
+const KK_MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан']
+const KK_MONTHS_SHORT = ['қаң.', 'ақп.', 'нау.', 'сәу.', 'мам.', 'мау.', 'шіл.', 'там.', 'қыр.', 'қаз.', 'қар.', 'жел.']
+const KK_WEEKDAYS = ['жексенбі', 'дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі']
+const KK_WEEKDAYS_SHORT = ['Жс', 'Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб']
+
 const cap = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1)
 
 export interface I18n {
@@ -319,7 +331,12 @@ export interface I18n {
   monthTitle: (d: Date) => string
   /** "1d 3h", "2h 5m", "4:09" */
   countdown: (seconds: number) => string
+  /** "1 class", "3 classes" */
+  classes: (n: number) => string
 }
+
+const RU_CLASSES: Record<string, string> = { one: 'пара', few: 'пары', many: 'пар', other: 'пары' }
+const ruPlural = new Intl.PluralRules('ru-RU')
 
 export function makeI18n(lang: Lang): I18n {
   const dict = dicts[lang]
@@ -332,18 +349,20 @@ export function makeI18n(lang: Lang): I18n {
   const wdLongF = f({ weekday: 'long' })
   const monthF = f({ month: 'long' })
   const u = UNITS[lang]
+  const kk = lang === 'kk'
 
   return {
     lang,
     t: (key, vars) => dict[key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? `{${k}}`)),
     every: (wd) => EVERY[lang][wd],
-    dayTitle: (d) => cap(dayF.format(d)),
-    widgetDate: (d) => cap(widgetF.format(d)),
+    dayTitle: (d) => (kk ? `${d.getDate()} ${KK_MONTHS[d.getMonth()]}, ${KK_WEEKDAYS[d.getDay()]}` : cap(dayF.format(d))),
+    widgetDate: (d) =>
+      kk ? `${cap(KK_WEEKDAYS[d.getDay()])}, ${d.getDate()} ${KK_MONTHS_SHORT[d.getMonth()]}` : cap(widgetF.format(d)),
     clock: (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
-    shortDate: (d) => shortF.format(d),
-    weekdayShort: (d) => cap(wdShortF.format(d).replace('.', '')),
-    weekdayLong: (d) => wdLongF.format(d),
-    monthTitle: (d) => `${cap(monthF.format(d))} ${d.getFullYear()}`,
+    shortDate: (d) => (kk ? `${d.getDate()} ${KK_MONTHS_SHORT[d.getMonth()]}` : shortF.format(d)),
+    weekdayShort: (d) => (kk ? KK_WEEKDAYS_SHORT[d.getDay()] : cap(wdShortF.format(d).replace('.', ''))),
+    weekdayLong: (d) => (kk ? KK_WEEKDAYS[d.getDay()] : wdLongF.format(d)),
+    monthTitle: (d) => `${cap(kk ? KK_MONTHS[d.getMonth()] : monthF.format(d))} ${d.getFullYear()}`,
     countdown: (seconds) => {
       const s = Math.max(0, seconds)
       const d = Math.floor(s / 86400)
@@ -353,5 +372,7 @@ export function makeI18n(lang: Lang): I18n {
       if (h > 0) return `${h}${u.h} ${m}${u.m}`
       return `${m}:${String(s % 60).padStart(2, '0')}`
     },
+    classes: (n) =>
+      lang === 'en' ? `${n} ${n === 1 ? 'class' : 'classes'}` : lang === 'ru' ? `${n} ${RU_CLASSES[ruPlural.select(n)]}` : `${n} сабақ`,
   }
 }

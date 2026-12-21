@@ -129,7 +129,10 @@ textarea:focus-visible {
     grid-template-columns: minmax(340px, 400px) 1fr;
     grid-template-rows: auto auto auto 1fr;
   }
-  .s-day {
+  .s-grid > .card {
+    grid-column: 1;
+  }
+  .s-grid > .s-day {
     grid-column: 2;
     grid-row: 1 / span 4;
   }
@@ -628,4 +631,101 @@ textarea {
   font-weight: 600;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
   animation: rise 0.2s ease-out;
+}
+
+/* Subjects */
+.subjects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.subject-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.subject-dot {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c);
+  cursor: pointer;
+}
+.subject-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  font-weight: 600;
+  font-size: 15px;
+}
+.subject-name:hover,
+.subject-name:focus {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.05);
+}
+.subject-count {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.icon-btn.danger {
+  color: var(--muted);
+}
+.icon-btn.danger:hover {
+  color: var(--danger);
+}
+.subject-swatches {
+  padding: 6px 0 10px 34px;
+}
+
+/* Language */
+.segmented {
+  display: flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.segmented button {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.segmented button.on {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Data */
+.card-hint {
+  margin: -4px 0 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.clear-all {
+  width: 100%;
+  margin-top: 8px;
+}
+.code-box {
+  width: 100%;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+  word-break: break-all;
+  resize: vertical;
 }

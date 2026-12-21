@@ -9,8 +9,11 @@ import type { SetSchedule } from '../store'
 import { useDialogs } from '../ui/dialogContext'
 import { Calendar } from './Calendar'
 import { CopyDay } from './CopyDay'
+import { DataCard } from './DataCard'
 import { DayPanel } from './DayPanel'
+import { LanguageCard } from './LanguageCard'
 import { LessonForm } from './LessonForm'
+import { SubjectsCard } from './SubjectsCard'
 
 interface Props {
   schedule: Schedule
@@ -98,6 +101,10 @@ export function Settings({ schedule, setSchedule, now, onBack }: Props) {
             onCopy={() => setCopying(true)}
           />
         </section>
+
+        <SubjectsCard schedule={schedule} setSchedule={setSchedule} />
+        <LanguageCard schedule={schedule} setSchedule={setSchedule} />
+        <DataCard schedule={schedule} setSchedule={setSchedule} />
       </div>
 
       {editing && (
