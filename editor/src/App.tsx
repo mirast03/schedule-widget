@@ -3,6 +3,7 @@ import { I18nContext, useNow, useRoute } from './hooks'
 import { makeI18n } from './i18n'
 import { Settings } from './settings/Settings'
 import { useSchedule } from './store'
+import { DialogProvider } from './ui/dialogs'
 import { Widget } from './widget/Widget'
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
 
   return (
     <I18nContext.Provider value={i18n}>
+      <DialogProvider>
       {route === 'settings' ? (
         <Settings schedule={schedule} setSchedule={setSchedule} now={now} onBack={() => go('home')} />
       ) : (
@@ -26,6 +28,7 @@ export default function App() {
           <Widget schedule={schedule} now={now} onSettings={() => go('settings')} />
         </main>
       )}
+      </DialogProvider>
     </I18nContext.Provider>
   )
 }

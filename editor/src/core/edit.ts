@@ -75,24 +75,27 @@ export function setDayWeekly(s: Schedule, date: string, weekly: boolean): Schedu
 export type CopyMode = 'add' | 'replace'
 
 /**
+ * What copying `from` to `to` would do: the classes to copy and the classes on `to` that "replace" removes.
+ * On the same weekday the weekly classes are already there, so only one-off classes count.
+ */
+export function copyPlan(s: Schedule, from: string, to: string): { copy: Lesson[]; existing: Lesson[] } {
+  if (from === to) return { copy: [], existing: [] }
+  const sameWeekday = isoWeekday(parseDateKey(from)) === isoWeekday(parseDateKey(to))
+  const pick = (date: string) =>
+    lessonsOn(s, date)
+      .map((o) => o.lesson)
+      .filter((l) => !(sameWeekday && l.repeat === 'weekly'))
+  return { copy: pick(from), existing: pick(to) }
+}
+
+/**
  * Copies the classes of `from` to `to`. Weekly classes stay weekly (on the new weekday),
  * one-off classes stay one-off (on the new date).
  */
 export function copyDay(s: Schedule, from: string, to: string, mode: CopyMode): Schedule {
-  if (from === to) return s
-  const sameWeekday = isoWeekday(parseDateKey(from)) === isoWeekday(parseDateKey(to))
-  // On the same weekday the weekly classes are already there.
-  const source = lessonsOn(s, from)
-    .map((o) => o.lesson)
-    .filter((l) => !(sameWeekday && l.repeat === 'weekly'))
-  const removed = new Set(
-    mode === 'replace'
-      ? lessonsOn(s, to)
-          .map((o) => o.lesson)
-          .filter((l) => !(sameWeekday && l.repeat === 'weekly'))
-          .map((l) => l.id)
-      : [],
-  )
-  const copies = source.map((l) => ({ ...withRepeat(l, l.repeat === 'weekly', to), id: newId() }))
+  const { copy, existing } = copyPlan(s, from, to)
+  if (copy.length === 0) return s
+  const removed = new Set(mode === 'replace' ? existing.map((l) => l.id) : [])
+  const copies = copy.map((l) => ({ ...withRepeat(l, l.repeat === 'weekly', to), id: newId() }))
   return touch(s, { lessons: [...s.lessons.filter((l) => !removed.has(l.id)), ...copies] })
 }

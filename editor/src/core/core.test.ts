@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import exampleJson from '../../../schema/example.json'
 import testCases from '../../../schema/test-cases.json'
 import { decodeInput, encodeCode, ImportError, parseSchedule } from './code'
-import { copyDay, ensureSubject, setDayWeekly } from './edit'
+import { copyDay, copyPlan, ensureSubject, setDayWeekly } from './edit'
 import { findOverlaps, lessonsOn, suggestStart, widgetState } from './schedule'
 
 const example = parseSchedule(exampleJson)
@@ -113,5 +113,14 @@ describe('schedule codes', () => {
   it('keeps unknown fields for newer features', () => {
     const s = decodeInput(JSON.stringify({ ...example, exceptions: [{ a: 1 }] })) as unknown as Record<string, unknown>
     expect(s.exceptions).toEqual([{ a: 1 }])
+  })
+})
+
+describe('copy plan', () => {
+  it('has nothing to copy between two Mondays of weekly classes', () => {
+    expect(copyPlan(example, '2027-01-11', '2027-01-18')).toEqual({ copy: [], existing: [] })
+  })
+  it('counts the classes a replace would remove', () => {
+    expect(copyPlan(example, '2027-01-11', '2027-01-13').existing).toHaveLength(3)
   })
 })

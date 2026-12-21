@@ -63,6 +63,7 @@ const en = {
   copyReplace: 'Replace them',
   copyDo: 'Copy',
   copied: 'Copied to {date}',
+  copyNothing: 'These classes already repeat on that day.',
   // subjects
   subjects: 'Subjects',
   noSubjects: 'Subjects appear here when you add classes',
@@ -157,6 +158,7 @@ const ru: Dict = {
   copyReplace: 'Заменить их',
   copyDo: 'Скопировать',
   copied: 'Скопировано на {date}',
+  copyNothing: 'Эти пары уже повторяются в тот день.',
   subjects: 'Предметы',
   noSubjects: 'Предметы появятся, когда вы добавите пары',
   deleteSubjectQ: 'Удалить «{name}»?',
@@ -245,6 +247,7 @@ const kk: Dict = {
   copyReplace: 'Оларды ауыстыру',
   copyDo: 'Көшіру',
   copied: '{date} күніне көшірілді',
+  copyNothing: 'Бұл сабақтар ол күні қайталанып тұр.',
   subjects: 'Пәндер',
   noSubjects: 'Сабақ қосқанда пәндер осында шығады',
   deleteSubjectQ: '«{name}» пәнін жою керек пе?',
