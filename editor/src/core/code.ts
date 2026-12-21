@@ -1,6 +1,7 @@
 // Reading and writing schedule files and schedule codes ("SW1." + base64url of the JSON).
 import type { Lang, Lesson, Schedule, Subject } from './types'
 import { LANGS } from './types'
+import { fromBase64url, toBase64url, utf8Decode, utf8Encode } from './bytes'
 
 export const CODE_PREFIX = 'SW1.'
 
@@ -19,10 +20,7 @@ export function toJSON(s: Schedule): string {
 }
 
 export function encodeCode(s: Schedule): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(s))
-  let bin = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return CODE_PREFIX + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return CODE_PREFIX + toBase64url(utf8Encode(JSON.stringify(s)))
 }
 
 /** Accepts a schedule code, a link that contains `code=...`, or JSON text. */
@@ -32,11 +30,8 @@ export function decodeInput(text: string): Schedule {
   const fromLink = input.match(/[?&#]code=([^&\s]+)/)
   if (fromLink) input = decodeURIComponent(fromLink[1])
   if (input.startsWith(CODE_PREFIX)) {
-    let bytes: Uint8Array
     try {
-      const b64 = input.slice(CODE_PREFIX.length).replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/')
-      bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
-      input = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      input = utf8Decode(fromBase64url(input.slice(CODE_PREFIX.length).replace(/\s/g, '')))
     } catch {
       throw new ImportError('invalid', 'broken code')
     }
