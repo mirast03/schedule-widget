@@ -5,5 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: '/schedule-widget/',
   plugins: [react()],
-  server: { host: true },
+  // The example schedule is imported from ../schema.
+  server: { host: true, fs: { allow: ['..'] } },
 })

@@ -303,6 +303,10 @@ export interface I18n {
   every: (weekday: Weekday) => string
   /** "Monday, January 11" */
   dayTitle: (d: Date) => string
+  /** "Monday, Jan 11" (widget header) */
+  widgetDate: (d: Date) => string
+  /** "14:05" */
+  clock: (d: Date) => string
   /** "Jan 11" */
   shortDate: (d: Date) => string
   /** "Mon" */
@@ -319,6 +323,7 @@ export function makeI18n(lang: Lang): I18n {
   const loc = LOCALES[lang]
   const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(loc, o)
   const dayF = f({ weekday: 'long', month: 'long', day: 'numeric' })
+  const widgetF = f({ weekday: 'long', month: 'short', day: 'numeric' })
   const shortF = f({ month: 'short', day: 'numeric' })
   const wdShortF = f({ weekday: 'short' })
   const wdLongF = f({ weekday: 'long' })
@@ -330,6 +335,8 @@ export function makeI18n(lang: Lang): I18n {
     t: (key, vars) => dict[key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? `{${k}}`)),
     every: (wd) => EVERY[lang][wd],
     dayTitle: (d) => cap(dayF.format(d)),
+    widgetDate: (d) => cap(widgetF.format(d)),
+    clock: (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
     shortDate: (d) => shortF.format(d),
     weekdayShort: (d) => cap(wdShortF.format(d).replace('.', '')),
     weekdayLong: (d) => wdLongF.format(d),

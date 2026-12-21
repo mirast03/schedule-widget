@@ -1,0 +1,229 @@
+/* Sizes are in "widget pixels" (--u) of the original 252-px-wide macOS widget, so it scales as a whole. */
+.widget {
+  --u: 1px;
+  --white: #fff;
+  box-sizing: border-box;
+  width: calc(var(--u) * 252);
+  padding: calc(var(--u) * 12);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 9);
+  color: var(--white);
+  border-radius: calc(var(--u) * 18);
+  background: rgba(24, 26, 33, 0.62);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 40) rgba(0, 0, 0, 0.45);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.w-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: calc(var(--u) * 11);
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+}
+.w-head-right {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+}
+.w-gear {
+  display: grid;
+  place-items: center;
+  padding: calc(var(--u) * 2);
+  margin: calc(var(--u) * -2) calc(var(--u) * -3) calc(var(--u) * -2) 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: calc(var(--u) * 12);
+  cursor: pointer;
+  transition: color 0.15s, transform 0.3s;
+}
+.w-gear:hover,
+.w-gear:focus-visible {
+  color: #fff;
+  transform: rotate(45deg);
+}
+
+/* Main card */
+.w-card {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 12);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+.w-label {
+  font-size: calc(var(--u) * 9.5);
+  font-weight: 700;
+  letter-spacing: calc(var(--u) * 1);
+  color: var(--c);
+}
+.w-card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: calc(var(--u) * 8);
+}
+.w-name {
+  font-size: calc(var(--u) * 16);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.w-timer {
+  text-align: right;
+  flex-shrink: 0;
+}
+.w-timer-value {
+  font-size: calc(var(--u) * 17);
+  font-weight: 700;
+}
+.w-timer-label {
+  font-size: calc(var(--u) * 9.5);
+  color: rgba(255, 255, 255, 0.6);
+}
+.w-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 4) calc(var(--u) * 14);
+  font-size: calc(var(--u) * 11.5);
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+}
+.w-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+}
+.w-meta svg {
+  opacity: 0.85;
+}
+.w-progress {
+  height: calc(var(--u) * 4);
+  margin-top: calc(var(--u) * 2);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.w-progress div {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--c);
+  transition: width 1s linear;
+}
+
+/* "Next" line */
+.w-small {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+}
+.w-small-title {
+  font-size: calc(var(--u) * 11);
+  font-weight: 600;
+}
+.w-small-sub {
+  font-size: calc(var(--u) * 10);
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.w-bar {
+  flex-shrink: 0;
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 14);
+  border-radius: calc(var(--u) * 2);
+  background: var(--c);
+}
+.w-bar.tall {
+  height: calc(var(--u) * 26);
+}
+
+/* Done / empty */
+.w-done,
+.w-empty {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 4);
+}
+.w-big {
+  font-size: calc(var(--u) * 16);
+  font-weight: 700;
+}
+.w-sub {
+  font-size: calc(var(--u) * 11);
+  color: rgba(255, 255, 255, 0.75);
+}
+.w-done .w-small {
+  margin-top: calc(var(--u) * 4);
+}
+.w-empty-btn {
+  align-self: flex-start;
+  margin-top: calc(var(--u) * 6);
+  padding: calc(var(--u) * 5) calc(var(--u) * 10);
+  border: 0;
+  border-radius: 99px;
+  background: #5c9eff;
+  color: #fff;
+  font: inherit;
+  font-size: calc(var(--u) * 11);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Today's list */
+.w-list {
+  list-style: none;
+  margin: 0;
+  padding: calc(var(--u) * 9) 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+}
+.w-list li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 2) calc(var(--u) * 6);
+  border-radius: calc(var(--u) * 6);
+  font-size: calc(var(--u) * 10.5);
+  color: rgba(255, 255, 255, 0.9);
+}
+.w-list li.now {
+  background: rgba(255, 255, 255, 0.12);
+}
+.w-list li.done {
+  color: rgba(255, 255, 255, 0.35);
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+}
+.w-list li.done .w-bar {
+  opacity: 0.5;
+}
+.w-time {
+  width: calc(var(--u) * 72);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.w-lname {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.w-room {
+  margin-left: auto;
+  padding-left: calc(var(--u) * 6);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  white-space: nowrap;
+}

@@ -1,3 +1,31 @@
+import { useEffect, useMemo } from 'react'
+import { I18nContext, useNow, useRoute } from './hooks'
+import { makeI18n } from './i18n'
+import { Settings } from './settings/Settings'
+import { useSchedule } from './store'
+import { Widget } from './widget/Widget'
+
 export default function App() {
-  return <main>Schedule</main>
+  const [schedule, setSchedule] = useSchedule()
+  const [route, go] = useRoute()
+  const now = useNow()
+  const lang = schedule.lang ?? 'en'
+  const i18n = useMemo(() => makeI18n(lang), [lang])
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.title = i18n.t('title')
+  }, [lang, i18n])
+
+  return (
+    <I18nContext.Provider value={i18n}>
+      {route === 'settings' ? (
+        <Settings schedule={schedule} setSchedule={setSchedule} now={now} onBack={() => go('home')} />
+      ) : (
+        <main className="home">
+          <Widget schedule={schedule} now={now} onSettings={() => go('settings')} />
+        </main>
+      )}
+    </I18nContext.Provider>
+  )
 }
