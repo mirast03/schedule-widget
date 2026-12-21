@@ -1,0 +1,347 @@
+// UI texts in English (default), Kazakh and Russian.
+import type { Lang, Weekday } from './core/types'
+
+const en = {
+  // widget
+  now: 'NOW',
+  left: 'left',
+  untilStart: 'until start',
+  firstClass: 'FIRST CLASS',
+  nextClass: 'NEXT CLASS',
+  next: 'Next',
+  inTime: 'in {t}',
+  noClassesToday: 'No classes today 🎉',
+  doneForToday: 'Done for today 🎉',
+  nextOn: 'Next: {day}, {time}',
+  tomorrow: 'tomorrow',
+  emptyTitle: 'No schedule yet',
+  emptyHint: 'Tap ⚙ to add your classes',
+  addSchedule: 'Add schedule',
+  settings: 'Settings',
+  // settings
+  title: 'Schedule',
+  back: 'Back',
+  today: 'Today',
+  prevMonth: 'Previous month',
+  nextMonth: 'Next month',
+  everyHint: 'Classes of this day repeat every week',
+  noClassesDay: 'No classes on this day',
+  addClass: 'Add class',
+  copyDay: 'Copy day',
+  onlyDate: 'only {date}',
+  overlapsWith: 'Overlaps with {name} {time}',
+  // class form
+  newClass: 'New class',
+  editClass: 'Edit class',
+  subject: 'Subject',
+  subjectPlaceholder: 'e.g. Calculus',
+  color: 'Color',
+  customColor: 'Custom color',
+  colorShared: 'Every “{name}” class has this color',
+  start: 'Start',
+  duration: 'Duration, min',
+  ends: 'Ends at {time}',
+  room: 'Room',
+  roomPlaceholder: 'e.g. A-204',
+  repeatsWeekly: 'Repeats: {every}',
+  onlyOn: 'Only on {date}',
+  afterMidnight: 'The class must end before midnight',
+  save: 'Save',
+  cancel: 'Cancel',
+  delete: 'Delete',
+  deleteClassQ: 'Delete this class?',
+  deleteWeeklyNote: 'It repeats every week and will be removed from all weeks.',
+  // weekly switch
+  weeklyOffTitle: 'Keep these classes only on {date}?',
+  weeklyOffText: 'They will disappear from other weeks.',
+  weeklyOffOk: 'Only this date',
+  // copy day
+  copyTitle: 'Copy {day} to…',
+  copyPick: 'Pick a day',
+  copyHasClasses: 'That day already has classes: {n}.',
+  copyAdd: 'Add to them',
+  copyReplace: 'Replace them',
+  copyDo: 'Copy',
+  copied: 'Copied to {date}',
+  // subjects
+  subjects: 'Subjects',
+  noSubjects: 'Subjects appear here when you add classes',
+  deleteSubjectQ: 'Delete “{name}”?',
+  deleteSubjectText: 'Its classes will be deleted too: {n}.',
+  // language
+  language: 'Language',
+  // backup and transfer
+  data: 'Backup & transfer',
+  dataHint: 'Your schedule is stored only on this device. Save a file or copy the code to move it to another device.',
+  exportFile: 'Save file',
+  copyCode: 'Copy code',
+  codeCopied: 'Code copied',
+  copyFailed: 'Could not copy. Select the code and copy it by hand:',
+  import: 'Import',
+  importTitle: 'Import a schedule',
+  importPaste: 'Paste a schedule code or JSON',
+  chooseFile: 'Choose file',
+  importReplaceQ: 'Replace your schedule with the imported one?',
+  importSummary: 'Subjects: {subjects}, classes: {classes}.',
+  imported: 'Schedule imported',
+  errEmpty: 'Paste a code or choose a file',
+  errNotSchedule: 'This is not a schedule file or code',
+  errNewerVersion: 'This schedule was made by a newer version. Update the app.',
+  errInvalid: 'The schedule is damaged ({detail})',
+  loadExample: 'Load example',
+  loadExampleQ: 'Replace your schedule with an example?',
+  clearAll: 'Delete everything',
+  clearAllQ: 'Delete all subjects and classes?',
+  clearAllText: 'Save a file first if you may need it later.',
+  deleted: 'Deleted',
+  ok: 'OK',
+}
+
+export type Key = keyof typeof en
+type Dict = Record<Key, string>
+
+const ru: Dict = {
+  now: 'СЕЙЧАС',
+  left: 'осталось',
+  untilStart: 'до начала',
+  firstClass: 'ПЕРВАЯ ПАРА',
+  nextClass: 'СЛЕДУЮЩАЯ ПАРА',
+  next: 'Далее',
+  inTime: 'через {t}',
+  noClassesToday: 'Сегодня пар нет 🎉',
+  doneForToday: 'На сегодня всё 🎉',
+  nextOn: 'Дальше: {day}, {time}',
+  tomorrow: 'завтра',
+  emptyTitle: 'Расписания пока нет',
+  emptyHint: 'Нажмите ⚙, чтобы добавить пары',
+  addSchedule: 'Добавить расписание',
+  settings: 'Настройки',
+  title: 'Расписание',
+  back: 'Назад',
+  today: 'Сегодня',
+  prevMonth: 'Предыдущий месяц',
+  nextMonth: 'Следующий месяц',
+  everyHint: 'Пары этого дня повторяются каждую неделю',
+  noClassesDay: 'В этот день пар нет',
+  addClass: 'Добавить пару',
+  copyDay: 'Скопировать день',
+  onlyDate: 'только {date}',
+  overlapsWith: 'Пересекается с {name} {time}',
+  newClass: 'Новая пара',
+  editClass: 'Изменить пару',
+  subject: 'Предмет',
+  subjectPlaceholder: 'например, Математика',
+  color: 'Цвет',
+  customColor: 'Свой цвет',
+  colorShared: 'Этот цвет у всех пар «{name}»',
+  start: 'Начало',
+  duration: 'Длительность, мин',
+  ends: 'Закончится в {time}',
+  room: 'Кабинет',
+  roomPlaceholder: 'например, 204',
+  repeatsWeekly: 'Повтор: {every}',
+  onlyOn: 'Только {date}',
+  afterMidnight: 'Пара должна закончиться до полуночи',
+  save: 'Сохранить',
+  cancel: 'Отмена',
+  delete: 'Удалить',
+  deleteClassQ: 'Удалить эту пару?',
+  deleteWeeklyNote: 'Она повторяется каждую неделю и удалится из всех недель.',
+  weeklyOffTitle: 'Оставить эти пары только на {date}?',
+  weeklyOffText: 'Из других недель они пропадут.',
+  weeklyOffOk: 'Только эта дата',
+  copyTitle: 'Скопировать {day} на…',
+  copyPick: 'Выберите день',
+  copyHasClasses: 'В этот день уже есть пары: {n}.',
+  copyAdd: 'Добавить к ним',
+  copyReplace: 'Заменить их',
+  copyDo: 'Скопировать',
+  copied: 'Скопировано на {date}',
+  subjects: 'Предметы',
+  noSubjects: 'Предметы появятся, когда вы добавите пары',
+  deleteSubjectQ: 'Удалить «{name}»?',
+  deleteSubjectText: 'Его пары тоже удалятся: {n}.',
+  language: 'Язык',
+  data: 'Копия и перенос',
+  dataHint: 'Расписание хранится только на этом устройстве. Чтобы перенести его, сохраните файл или скопируйте код.',
+  exportFile: 'Сохранить файл',
+  copyCode: 'Скопировать код',
+  codeCopied: 'Код скопирован',
+  copyFailed: 'Не удалось скопировать. Выделите код и скопируйте вручную:',
+  import: 'Импорт',
+  importTitle: 'Импорт расписания',
+  importPaste: 'Вставьте код расписания или JSON',
+  chooseFile: 'Выбрать файл',
+  importReplaceQ: 'Заменить ваше расписание импортированным?',
+  importSummary: 'Предметов: {subjects}, пар: {classes}.',
+  imported: 'Расписание импортировано',
+  errEmpty: 'Вставьте код или выберите файл',
+  errNotSchedule: 'Это не файл и не код расписания',
+  errNewerVersion: 'Расписание создано более новой версией. Обновите приложение.',
+  errInvalid: 'Расписание повреждено ({detail})',
+  loadExample: 'Загрузить пример',
+  loadExampleQ: 'Заменить ваше расписание примером?',
+  clearAll: 'Удалить всё',
+  clearAllQ: 'Удалить все предметы и пары?',
+  clearAllText: 'Если может пригодиться, сначала сохраните файл.',
+  deleted: 'Удалено',
+  ok: 'OK',
+}
+
+const kk: Dict = {
+  now: 'ҚАЗІР',
+  left: 'қалды',
+  untilStart: 'басталуына',
+  firstClass: 'АЛҒАШҚЫ САБАҚ',
+  nextClass: 'КЕЛЕСІ САБАҚ',
+  next: 'Келесі',
+  inTime: '{t} кейін',
+  noClassesToday: 'Бүгін сабақ жоқ 🎉',
+  doneForToday: 'Бүгінгі сабақтар бітті 🎉',
+  nextOn: 'Келесі: {day}, {time}',
+  tomorrow: 'ертең',
+  emptyTitle: 'Кесте әлі жоқ',
+  emptyHint: 'Сабақтарды қосу үшін ⚙ басыңыз',
+  addSchedule: 'Кесте қосу',
+  settings: 'Баптаулар',
+  title: 'Кесте',
+  back: 'Артқа',
+  today: 'Бүгін',
+  prevMonth: 'Алдыңғы ай',
+  nextMonth: 'Келесі ай',
+  everyHint: 'Осы күннің сабақтары әр апта қайталанады',
+  noClassesDay: 'Бұл күні сабақ жоқ',
+  addClass: 'Сабақ қосу',
+  copyDay: 'Күнді көшіру',
+  onlyDate: 'тек {date}',
+  overlapsWith: '{name} {time} сабағымен қабаттасады',
+  newClass: 'Жаңа сабақ',
+  editClass: 'Сабақты өзгерту',
+  subject: 'Пән',
+  subjectPlaceholder: 'мысалы, Математика',
+  color: 'Түсі',
+  customColor: 'Өз түсі',
+  colorShared: 'Бұл түс барлық «{name}» сабақтарында',
+  start: 'Басталуы',
+  duration: 'Ұзақтығы, мин',
+  ends: 'Аяқталуы: {time}',
+  room: 'Аудитория',
+  roomPlaceholder: 'мысалы, 204',
+  repeatsWeekly: 'Қайталау: {every}',
+  onlyOn: 'Тек {date}',
+  afterMidnight: 'Сабақ түн ортасына дейін аяқталуы керек',
+  save: 'Сақтау',
+  cancel: 'Болдырмау',
+  delete: 'Жою',
+  deleteClassQ: 'Бұл сабақты жою керек пе?',
+  deleteWeeklyNote: 'Ол әр апта қайталанады және барлық апталардан жойылады.',
+  weeklyOffTitle: 'Бұл сабақтарды тек {date} күніне қалдыру керек пе?',
+  weeklyOffText: 'Басқа апталардан олар жоғалады.',
+  weeklyOffOk: 'Тек осы күн',
+  copyTitle: '{day} күнін көшіру…',
+  copyPick: 'Күнді таңдаңыз',
+  copyHasClasses: 'Ол күні сабақтар бар: {n}.',
+  copyAdd: 'Оларға қосу',
+  copyReplace: 'Оларды ауыстыру',
+  copyDo: 'Көшіру',
+  copied: '{date} күніне көшірілді',
+  subjects: 'Пәндер',
+  noSubjects: 'Сабақ қосқанда пәндер осында шығады',
+  deleteSubjectQ: '«{name}» пәнін жою керек пе?',
+  deleteSubjectText: 'Оның сабақтары да жойылады: {n}.',
+  language: 'Тіл',
+  data: 'Сақтық көшірме және тасымалдау',
+  dataHint: 'Кесте тек осы құрылғыда сақталады. Басқа құрылғыға көшіру үшін файлды сақтаңыз немесе кодты көшіріңіз.',
+  exportFile: 'Файлды сақтау',
+  copyCode: 'Кодты көшіру',
+  codeCopied: 'Код көшірілді',
+  copyFailed: 'Көшіру мүмкін болмады. Кодты белгілеп, қолмен көшіріңіз:',
+  import: 'Импорттау',
+  importTitle: 'Кестені импорттау',
+  importPaste: 'Кесте кодын немесе JSON қойыңыз',
+  chooseFile: 'Файлды таңдау',
+  importReplaceQ: 'Кестеңізді импортталғанмен ауыстыру керек пе?',
+  importSummary: 'Пәндер: {subjects}, сабақтар: {classes}.',
+  imported: 'Кесте импортталды',
+  errEmpty: 'Кодты қойыңыз немесе файлды таңдаңыз',
+  errNotSchedule: 'Бұл кесте файлы немесе коды емес',
+  errNewerVersion: 'Кесте жаңарақ нұсқада жасалған. Қолданбаны жаңартыңыз.',
+  errInvalid: 'Кесте бүлінген ({detail})',
+  loadExample: 'Мысалды жүктеу',
+  loadExampleQ: 'Кестеңізді мысалмен ауыстыру керек пе?',
+  clearAll: 'Барлығын жою',
+  clearAllQ: 'Барлық пәндер мен сабақтарды жою керек пе?',
+  clearAllText: 'Кейін қажет болуы мүмкін болса, алдымен файлды сақтаңыз.',
+  deleted: 'Жойылды',
+  ok: 'OK',
+}
+
+const dicts: Record<Lang, Dict> = { en, kk, ru }
+
+export const LANG_NAMES: Record<Lang, string> = { en: 'English', kk: 'Қазақша', ru: 'Русский' }
+
+/** "Every Monday" for each ISO weekday (index 1..7). Russian needs the right gender for each day. */
+const EVERY: Record<Lang, string[]> = {
+  en: ['', 'Every Monday', 'Every Tuesday', 'Every Wednesday', 'Every Thursday', 'Every Friday', 'Every Saturday', 'Every Sunday'],
+  ru: ['', 'Каждый понедельник', 'Каждый вторник', 'Каждую среду', 'Каждый четверг', 'Каждую пятницу', 'Каждую субботу', 'Каждое воскресенье'],
+  kk: ['', 'Әр дүйсенбі', 'Әр сейсенбі', 'Әр сәрсенбі', 'Әр бейсенбі', 'Әр жұма', 'Әр сенбі', 'Әр жексенбі'],
+}
+
+const LOCALES: Record<Lang, string> = { en: 'en-US', kk: 'kk-KZ', ru: 'ru-RU' }
+
+const UNITS: Record<Lang, { d: string; h: string; m: string }> = {
+  en: { d: 'd', h: 'h', m: 'm' },
+  ru: { d: ' д', h: ' ч', m: ' мин' },
+  kk: { d: ' күн', h: ' сағ', m: ' мин' },
+}
+
+const cap = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1)
+
+export interface I18n {
+  lang: Lang
+  t: (key: Key, vars?: Record<string, string | number>) => string
+  every: (weekday: Weekday) => string
+  /** "Monday, January 11" */
+  dayTitle: (d: Date) => string
+  /** "Jan 11" */
+  shortDate: (d: Date) => string
+  /** "Mon" */
+  weekdayShort: (d: Date) => string
+  weekdayLong: (d: Date) => string
+  /** "December 2026" */
+  monthTitle: (d: Date) => string
+  /** "1d 3h", "2h 5m", "4:09" */
+  countdown: (seconds: number) => string
+}
+
+export function makeI18n(lang: Lang): I18n {
+  const dict = dicts[lang]
+  const loc = LOCALES[lang]
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(loc, o)
+  const dayF = f({ weekday: 'long', month: 'long', day: 'numeric' })
+  const shortF = f({ month: 'short', day: 'numeric' })
+  const wdShortF = f({ weekday: 'short' })
+  const wdLongF = f({ weekday: 'long' })
+  const monthF = f({ month: 'long' })
+  const u = UNITS[lang]
+
+  return {
+    lang,
+    t: (key, vars) => dict[key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? `{${k}}`)),
+    every: (wd) => EVERY[lang][wd],
+    dayTitle: (d) => cap(dayF.format(d)),
+    shortDate: (d) => shortF.format(d),
+    weekdayShort: (d) => cap(wdShortF.format(d).replace('.', '')),
+    weekdayLong: (d) => wdLongF.format(d),
+    monthTitle: (d) => `${cap(monthF.format(d))} ${d.getFullYear()}`,
+    countdown: (seconds) => {
+      const s = Math.max(0, seconds)
+      const d = Math.floor(s / 86400)
+      const h = Math.floor((s % 86400) / 3600)
+      const m = Math.floor((s % 3600) / 60)
+      if (d > 0) return `${d}${u.d} ${h}${u.h}`
+      if (h > 0) return `${h}${u.h} ${m}${u.m}`
+      return `${m}:${String(s % 60).padStart(2, '0')}`
+    },
+  }
+}
