@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mirast03.github.io/schedule-widget/schema/schedule.schema.json",
+  "title": "Schedule Widget file",
+  "description": "One schedule shared by the editor and all widgets. Readers must ignore fields they do not know.",
+  "type": "object",
+  "required": ["format", "version", "subjects", "lessons"],
+  "properties": {
+    "format": { "const": "schedule-widget" },
+    "version": { "const": 1 },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "lang": {
+      "description": "UI language chosen in the editor; widgets use it for their labels.",
+      "enum": ["en", "kk", "ru"]
+    },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "color"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+        }
+      }
+    },
+    "lessons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "subjectId", "repeat", "start", "duration"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "subjectId": { "type": "string", "description": "Refers to subjects[].id" },
+          "repeat": {
+            "description": "weekly: every week on `weekday`. once: only on `date`.",
+            "enum": ["weekly", "once"]
+          },
+          "weekday": { "type": "integer", "minimum": 1, "maximum": 7, "description": "ISO weekday: 1 = Monday ... 7 = Sunday" },
+          "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Local date YYYY-MM-DD" },
+          "start": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "description": "Local time HH:MM, 24-hour" },
+          "duration": { "type": "integer", "minimum": 1, "maximum": 1440, "description": "Minutes. End time = start + duration." },
+          "room": { "type": "string" }
+        },
+        "allOf": [
+          { "if": { "properties": { "repeat": { "const": "weekly" } } }, "then": { "required": ["weekday"] } },
+          { "if": { "properties": { "repeat": { "const": "once" } } }, "then": { "required": ["date"] } }
+        ]
+      }
+    }
+  }
+}

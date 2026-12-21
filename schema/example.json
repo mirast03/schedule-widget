@@ -1,0 +1,29 @@
+{
+  "format": "schedule-widget",
+  "version": 1,
+  "updatedAt": "2027-01-01T00:00:00Z",
+  "lang": "en",
+  "subjects": [
+    { "id": "calc", "name": "Calculus", "color": "#5C9EFF" },
+    { "id": "phys", "name": "Physics", "color": "#FF9E4D" },
+    { "id": "eng", "name": "English", "color": "#F26B7A" },
+    { "id": "hist", "name": "World History", "color": "#6BD98C" },
+    { "id": "prog", "name": "Programming", "color": "#BF85FF" },
+    { "id": "db", "name": "Databases", "color": "#40D9D9" }
+  ],
+  "lessons": [
+    { "id": "ex-mon-1", "subjectId": "calc", "repeat": "weekly", "weekday": 1, "start": "09:00", "duration": 50, "room": "A-204" },
+    { "id": "ex-mon-2", "subjectId": "calc", "repeat": "weekly", "weekday": 1, "start": "10:00", "duration": 50, "room": "A-204" },
+    { "id": "ex-mon-3", "subjectId": "phys", "repeat": "weekly", "weekday": 1, "start": "11:00", "duration": 50, "room": "Lab 2" },
+    { "id": "ex-tue-1", "subjectId": "eng", "repeat": "weekly", "weekday": 2, "start": "10:00", "duration": 50, "room": "B-115" },
+    { "id": "ex-tue-2", "subjectId": "eng", "repeat": "weekly", "weekday": 2, "start": "11:00", "duration": 50, "room": "B-115" },
+    { "id": "ex-wed-1", "subjectId": "prog", "repeat": "weekly", "weekday": 3, "start": "13:00", "duration": 50, "room": "C-310" },
+    { "id": "ex-wed-2", "subjectId": "prog", "repeat": "weekly", "weekday": 3, "start": "14:00", "duration": 50, "room": "C-310" },
+    { "id": "ex-wed-3", "subjectId": "db", "repeat": "weekly", "weekday": 3, "start": "15:00", "duration": 50, "room": "C-312" },
+    { "id": "ex-thu-1", "subjectId": "hist", "repeat": "weekly", "weekday": 4, "start": "09:30", "duration": 50, "room": "Hall 1" },
+    { "id": "ex-thu-2", "subjectId": "phys", "repeat": "weekly", "weekday": 4, "start": "10:30", "duration": 80, "room": "Lab 2" },
+    { "id": "ex-fri-1", "subjectId": "db", "repeat": "weekly", "weekday": 5, "start": "12:00", "duration": 50, "room": "C-312" },
+    { "id": "ex-fri-2", "subjectId": "calc", "repeat": "weekly", "weekday": 5, "start": "13:00", "duration": 50, "room": "A-204" },
+    { "id": "ex-once-1", "subjectId": "eng", "repeat": "once", "date": "2027-01-16", "start": "11:00", "duration": 90, "room": "Online" }
+  ]
+}

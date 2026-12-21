@@ -1,0 +1,16 @@
+{
+  "description": "Shared checks for every platform. Load example.json, set the local clock to `now`, and compare. `current` and `next` are lesson ids (or null). `nextDate` is the local date of `next`.",
+  "schedule": "example.json",
+  "cases": [
+    { "name": "Monday before the first class", "now": "2027-01-11T08:30:00", "current": null, "next": "ex-mon-1", "nextDate": "2027-01-11" },
+    { "name": "Class starts exactly now", "now": "2027-01-11T09:00:00", "current": "ex-mon-1", "next": "ex-mon-2", "nextDate": "2027-01-11" },
+    { "name": "In the middle of a class", "now": "2027-01-11T09:20:00", "current": "ex-mon-1", "next": "ex-mon-2", "nextDate": "2027-01-11" },
+    { "name": "End time is exclusive", "now": "2027-01-11T09:50:00", "current": null, "next": "ex-mon-2", "nextDate": "2027-01-11" },
+    { "name": "Break between classes", "now": "2027-01-11T09:55:00", "current": null, "next": "ex-mon-2", "nextDate": "2027-01-11" },
+    { "name": "Done for today, next is tomorrow", "now": "2027-01-11T12:00:00", "current": null, "next": "ex-tue-1", "nextDate": "2027-01-12" },
+    { "name": "Saturday without classes, next is Monday", "now": "2027-01-09T12:00:00", "current": null, "next": "ex-mon-1", "nextDate": "2027-01-11" },
+    { "name": "One-off class shows up as next", "now": "2027-01-15T18:00:00", "current": null, "next": "ex-once-1", "nextDate": "2027-01-16" },
+    { "name": "One-off class is current", "now": "2027-01-16T11:30:00", "current": "ex-once-1", "next": "ex-mon-1", "nextDate": "2027-01-18" },
+    { "name": "Thursday long class (80 min)", "now": "2027-01-14T11:40:00", "current": "ex-thu-2", "next": "ex-fri-1", "nextDate": "2027-01-15" }
+  ]
+}
