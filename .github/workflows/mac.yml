@@ -1,0 +1,31 @@
+name: Mac widget
+
+# Runs the shared test cases and builds Schedule.app on a macOS runner.
+# The zipped app is attached to the run as an artifact.
+on:
+  push:
+    branches: [main]
+    paths: ['mac/**', 'schema/**', 'editor/public/pwa-512x512.png', '.github/workflows/mac.yml']
+  pull_request:
+    paths: ['mac/**', 'schema/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift --version
+      - name: Test
+        run: ./mac/build.sh test
+      - name: Build
+        run: ./mac/build.sh
+      - name: Zip
+        run: ditto -c -k --keepParent mac/build/Schedule.app Schedule-mac.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Schedule-mac
+          path: Schedule-mac.zip

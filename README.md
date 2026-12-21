@@ -7,7 +7,7 @@ No server and no sign-up. Your schedule stays on your devices and moves between 
 | Part | Technology | Status |
 |---|---|---|
 | Editor (web app, works offline) | TypeScript, React, Vite, PWA | ready: https://mirast03.github.io/schedule-widget/ |
-| Mac widget | SwiftUI | planned |
+| Mac widget | SwiftUI | ready: see [Mac widget](#mac-widget) |
 | iPhone widget | [Scriptable](https://scriptable.app) (free app) | planned |
 | Android widget | Capacitor + Jetpack Glance | later |
 | Windows widget | Tauri 2 | later |
@@ -40,12 +40,37 @@ For checking: `?now=2027-01-11T09:20` fakes the clock, `?demo` shows the example
 
 Every push to `main` that touches `editor/` or `schema/` is tested, built and published to GitHub Pages by [.github/workflows/editor.yml](.github/workflows/editor.yml).
 
+## Mac widget
+
+A small widget on the desktop: the current or next class, its room, a live countdown and today's list. Drag it anywhere. The × (on hover) or a right click hides it; the calendar icon in the menu bar shows it again. The ⚙ opens the editor.
+
+Needs macOS 13 or newer and Swift (Xcode or the Command Line Tools: `xcode-select --install`).
+
+```sh
+cd mac
+./build.sh install     # build, copy to ~/Applications/Schedule.app, start now and at login
+./build.sh uninstall   # remove the app and the login item (your schedule is kept)
+./build.sh test        # run schema/test-cases.json against the Swift code
+./build.sh             # only build mac/build/Schedule.app
+```
+
+### Getting the schedule into the widget
+
+1. Open the editor in a browser on the Mac → ⚙ → **Widgets** → **Send to Mac widget**.
+2. The browser asks whether to open “Schedule”: allow it. The widget shows the new schedule at once.
+
+Send again after every change in the editor. Other ways, from the menu bar icon: **Paste schedule from clipboard** (after *Copy code* in the editor) or **Open schedule file…** (a `schedule.json` saved by the editor).
+
+The widget keeps the schedule in `~/Library/Application Support/io.github.mirast03.schedulewidget/schedule.json` (the previous one in `schedule.previous.json`) and reloads it when the file changes.
+
+GitHub Actions tests and builds the app on every change ([.github/workflows/mac.yml](.github/workflows/mac.yml)); the zipped app is attached to each run. The app is not notarized, so a downloaded copy needs a right click → *Open* the first time. Building it yourself with `./build.sh install` avoids that.
+
 ## Repository layout
 
 ```
 schema/    the shared schedule format, an example schedule and cross-platform test cases
 editor/    the schedule editor (PWA, deployed to GitHub Pages)
-mac/       the macOS desktop widget (planned)
+mac/       the macOS desktop widget (SwiftUI)
 ios-scriptable/  the iPhone widget script (planned)
 ```
 
