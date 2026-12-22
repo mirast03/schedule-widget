@@ -1,28 +1,20 @@
 // Sending the schedule to the widgets on this device: the Mac app or the iPhone script.
 import { useEffect, useState } from 'react'
 import { useI18n } from '../hooks'
-import { encodeCode } from '../core/code'
 import type { Schedule } from '../core/types'
 import { useDialogs } from '../ui/dialogContext'
 import { Modal } from '../ui/Modal'
+import { isIOS, isMac, useSend, type Device } from '../widgets'
 
 const REPO = 'https://github.com/mirast03/schedule-widget'
 const SCRIPTABLE_APP = 'https://apps.apple.com/app/scriptable/id1405459188'
-/** Must match the script's name in Scriptable (ios-scriptable/src/main.ts). */
-const SCRIPT_NAME = 'Schedule Widget'
-
-/** iPads also report "Macintosh", but have touch. */
-const touch = () => navigator.maxTouchPoints > 0
-const isMac = () => /Macintosh|Mac OS X/.test(navigator.userAgent) && !touch()
-const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && touch())
-
 export function WidgetsCard({ schedule }: { schedule: Schedule }) {
   const i = useI18n()
   const mac = isMac()
   const ios = isIOS()
+  const [, send] = useSend(schedule)
   if (!mac && !ios) return null
   const empty = schedule.lessons.length === 0
-  const code = () => encodeURIComponent(encodeCode(schedule))
 
   return (
     <section className="card">
@@ -33,8 +25,7 @@ export function WidgetsCard({ schedule }: { schedule: Schedule }) {
           <button
             className="btn primary wide"
             disabled={empty}
-            // Handled by mac/Sources/App.swift (CFBundleURLSchemes: schedulewidget).
-            onClick={() => (location.href = `schedulewidget://import?code=${code()}`)}
+            onClick={() => send('mac')}
           >
             {i.t('sendToMac')}
           </button>
@@ -43,12 +34,12 @@ export function WidgetsCard({ schedule }: { schedule: Schedule }) {
           </a>
         </>
       )}
-      {ios && <IPhoneSteps disabled={empty} code={code} />}
+      {ios && <IPhoneSteps disabled={empty} send={send} />}
     </section>
   )
 }
 
-function IPhoneSteps({ disabled, code }: { disabled: boolean; code: () => string }) {
+function IPhoneSteps({ disabled, send }: { disabled: boolean; send: (to: Device) => void }) {
   const i = useI18n()
   const { toast } = useDialogs()
   const [script, setScript] = useState<string>()
@@ -90,8 +81,7 @@ function IPhoneSteps({ disabled, code }: { disabled: boolean; code: () => string
         <button
           className="btn primary wide"
           disabled={disabled}
-          // Handled by ios-scriptable/src/main.ts (args.queryParameters.code).
-          onClick={() => (location.href = `scriptable:///run/${encodeURIComponent(SCRIPT_NAME)}?code=${code()}`)}
+          onClick={() => send('ios')}
         >
           {i.t('sendToIphone')}
         </button>

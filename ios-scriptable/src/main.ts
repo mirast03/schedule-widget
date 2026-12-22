@@ -7,15 +7,26 @@
 // - Run inside Scriptable: a menu (paste from clipboard, previews, open the editor).
 // - Run as a widget: draws the current or next class. iOS decides when widgets refresh; the widget asks
 //   for the next refresh at the next class boundary and does no network or background work.
-import { decodeInput, ImportError, parseSchedule } from '../../editor/src/core/code'
+import { decodeInput, encodeCode, ImportError, parseSchedule } from '../../editor/src/core/code'
 import { widgetState, type Occurrence, type WidgetState } from '../../editor/src/core/schedule'
-import { formatTime, momentOf, parseDateKey } from '../../editor/src/core/time'
+import { addDays, dateKey, formatTime, momentOf, parseDateKey } from '../../editor/src/core/time'
 import type { Lang, Schedule } from '../../editor/src/core/types'
 import { makeI18n, type I18n } from '../../editor/src/i18n'
 
 const SCRIPT_NAME = 'Schedule Widget'
 const EDITOR = 'https://mirast03.github.io/schedule-widget/'
-const SETTINGS = `${EDITOR}#/settings`
+
+/**
+ * A link to the editor that carries this schedule (?code=...): Safari keeps its own copy of the
+ * schedule, which may be empty or old, and the editor takes the newer one.
+ * `day` opens the editor's home screen on that day; `settings` opens the settings.
+ */
+function editorLink(s: Schedule | undefined, opts: { day?: string; settings?: boolean } = {}): string {
+  const q: string[] = []
+  if (opts.day) q.push(`day=${opts.day}`)
+  if (s && (s.lessons.length || s.subjects.length)) q.push(`code=${encodeURIComponent(encodeCode(s))}`)
+  return `${EDITOR}${q.length ? `?${q.join('&')}` : ''}${opts.settings ? '#/settings' : ''}`
+}
 
 // ---------- storage ----------
 
@@ -141,13 +152,18 @@ function timer(parent: WidgetStack, date: Date, size: number) {
   d.minimumScaleFactor = 0.6
 }
 
-function gear(parent: WidgetStack) {
-  const sym = SFSymbol.named('gearshape.fill')
-  sym.applyFont(Font.systemFont(11))
-  const img = parent.addImage(sym.image)
+/** A small tappable symbol in the header: the gear or an arrow. */
+function headerButton(parent: WidgetStack, symbol: string, url: string) {
+  const b = parent.addStack()
+  b.url = url
+  // A larger target than the symbol, for fingers.
+  b.setPadding(2, 5, 2, 5)
+  const sym = SFSymbol.named(symbol)
+  sym.applyFont(Font.boldSystemFont(11))
+  const img = b.addImage(sym.image)
   img.imageSize = new Size(12, 12)
   img.tintColor = color(WHITE)
-  img.imageOpacity = 0.55
+  img.imageOpacity = 0.6
 }
 
 interface View {
@@ -266,15 +282,22 @@ function todayList(parent: WidgetStack | ListWidget, v: View, max: number, compa
   }
 }
 
-function header(parent: ListWidget, i: I18n, now: Date, withGear: boolean) {
-  const h = hstack(parent, 6)
+/**
+ * The date and, on medium and large widgets, the buttons: ‹ › open the editor on the previous and next day
+ * (Scriptable widgets cannot change in place: every tap opens an app), ⚙ opens the settings.
+ * Small widgets have one tap target only (iOS), so they get no buttons.
+ */
+function header(parent: ListWidget, i: I18n, now: Date, s: Schedule | undefined, buttons: boolean) {
+  const h = hstack(parent, 0)
   text(h, i.widgetDate(now), Font.semiboldSystemFont(11.5), 0.7).lineLimit = 1
   h.addSpacer()
-  if (withGear) {
-    const g = h.addStack()
-    g.url = SETTINGS
-    gear(g)
+  if (!buttons) return
+  if (s?.lessons.length) {
+    const day = (delta: number) => dateKey(addDays(now, delta))
+    headerButton(h, 'chevron.left', editorLink(s, { day: day(-1) }))
+    headerButton(h, 'chevron.right', editorLink(s, { day: day(1) }))
   }
+  headerButton(h, 'gearshape.fill', editorLink(s, { settings: true }))
 }
 
 function divider(parent: ListWidget) {
@@ -307,14 +330,15 @@ function buildWidget(s: Schedule | undefined, family: Family, now = new Date()):
   g.colors = [color('#1E2129'), color('#14161C')]
   g.locations = [0, 1]
   w.backgroundGradient = g
-  w.url = family === 'small' || family.startsWith('accessory') ? SETTINGS : EDITOR
+  // Tapping the widget outside its buttons. An empty widget goes straight to the settings to add classes.
+  w.url = editorLink(s, { settings: !s?.lessons.length })
 
   const i = makeI18n(s?.lang ?? 'en')
   if (family.startsWith('accessory')) return accessory(w, s, family, now)
 
   w.setPadding(12, 12, 12, 12)
   if (!s || s.lessons.length === 0) {
-    header(w, i, now, family !== 'small')
+    header(w, i, now, s, family !== 'small')
     w.addSpacer(8)
     emptyBlock(w, i)
     w.addSpacer()
@@ -326,7 +350,7 @@ function buildWidget(s: Schedule | undefined, family: Family, now = new Date()):
   w.refreshAfterDate = nextChange(v)
 
   if (family === 'small') {
-    header(w, v.i, now, false)
+    header(w, v.i, now, s, false)
     w.addSpacer(6)
     if (v.main) mainCard(w, v, true)
     else doneBlock(w, v, true)
@@ -335,7 +359,7 @@ function buildWidget(s: Schedule | undefined, family: Family, now = new Date()):
   }
 
   if (family === 'medium') {
-    header(w, v.i, now, true)
+    header(w, v.i, now, s, true)
     w.addSpacer(6)
     const row = hstack(w, 10)
     row.topAlignContent()
@@ -351,7 +375,7 @@ function buildWidget(s: Schedule | undefined, family: Family, now = new Date()):
   }
 
   // large and extraLarge: the full layout of the Mac widget
-  header(w, v.i, now, true)
+  header(w, v.i, now, s, true)
   w.addSpacer(8)
   if (v.main) {
     mainCard(w, v, false)
@@ -453,7 +477,7 @@ async function menu(s: Schedule | undefined) {
   } else if (choice === 'menuSmall') await buildWidget(s, 'small').presentSmall()
   else if (choice === 'menuMedium') await buildWidget(s, 'medium').presentMedium()
   else if (choice === 'menuLarge') await buildWidget(s, 'large').presentLarge()
-  else if (choice === 'menuEditor') Safari.open(SETTINGS)
+  else if (choice === 'menuEditor') Safari.open(editorLink(s, { settings: true }))
 }
 
 export async function run() {

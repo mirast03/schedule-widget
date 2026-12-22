@@ -27,7 +27,7 @@ export function encodeCode(s: Schedule): string {
 export function decodeInput(text: string): Schedule {
   let input = text.trim()
   if (!input) throw new ImportError('empty')
-  const fromLink = input.match(/[?&#]code=([^&\s]+)/)
+  const fromLink = input.match(/[?&#]code=([^&#\s]+)/)
   if (fromLink) input = decodeURIComponent(fromLink[1])
   if (input.startsWith(CODE_PREFIX)) {
     try {
@@ -89,4 +89,43 @@ export function parseSchedule(data: unknown): Schedule {
     subjects,
     lessons,
   }
+}
+
+/** JSON with object keys sorted, so the same data always gives the same text. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`
+  if (isObj(v)) {
+    return `{${Object.keys(v)
+      .sort()
+      .filter((k) => v[k] !== undefined)
+      .map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)
+      .join(',')}}`
+  }
+  return JSON.stringify(v)
+}
+
+/** True when two schedules have the same subjects, classes and language (`updatedAt` is ignored). */
+export function sameSchedule(a: Schedule, b: Schedule): boolean {
+  const strip = ({ updatedAt: _a, ...rest }: Schedule) => rest
+  return canonical(strip(a)) === canonical(strip(b))
+}
+
+export type Arrival = 'loaded' | 'same' | 'keptNewer' | 'broken'
+
+/**
+ * A widget opened the editor with its schedule in the link (?code=...).
+ * Takes it when this editor is empty or older; keeps this editor's schedule when it is newer.
+ */
+export function receive(local: Schedule, input: string): { schedule: Schedule; arrival: Arrival } {
+  let incoming: Schedule
+  try {
+    incoming = decodeInput(input)
+  } catch {
+    return { schedule: local, arrival: 'broken' }
+  }
+  if (sameSchedule(local, incoming)) return { schedule: local, arrival: 'same' }
+  const empty = local.lessons.length === 0 && local.subjects.length === 0
+  const time = (s: Schedule) => Date.parse(s.updatedAt) || 0
+  if (empty || time(incoming) >= time(local)) return { schedule: incoming, arrival: 'loaded' }
+  return { schedule: local, arrival: 'keptNewer' }
 }

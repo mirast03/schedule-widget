@@ -11,6 +11,17 @@ var LANGS = [
 ];
 // src/core/bytes.ts
 var ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+function utf8Encode(text) {
+	const out = [];
+	for (const ch of text) {
+		const c = ch.codePointAt(0);
+		if (c < 128) out.push(c);
+		else if (c < 2048) out.push(192 | c >> 6, 128 | c & 63);
+		else if (c < 65536) out.push(224 | c >> 12, 128 | c >> 6 & 63, 128 | c & 63);
+		else out.push(240 | c >> 18, 128 | c >> 12 & 63, 128 | c >> 6 & 63, 128 | c & 63);
+	}
+	return out;
+}
 /** Throws on bytes that are not valid UTF-8. */
 function utf8Decode(bytes) {
 	let out = "";
@@ -27,6 +38,17 @@ function utf8Decode(bytes) {
 		if (need === 2 && c < 2048 || need === 3 && (c < 65536 || c > 1114111) || c >= 55296 && c <= 57343) throw new Error("bad utf-8");
 		out += String.fromCodePoint(c);
 		i += need + 1;
+	}
+	return out;
+}
+/** base64url without padding. */
+function toBase64url(bytes) {
+	let out = "";
+	for (let i = 0; i < bytes.length; i += 3) {
+		const n = bytes[i] << 16 | (bytes[i + 1] ?? 0) << 8 | (bytes[i + 2] ?? 0);
+		out += ALPHABET[n >> 18 & 63] + ALPHABET[n >> 12 & 63];
+		if (i + 1 < bytes.length) out += ALPHABET[n >> 6 & 63];
+		if (i + 2 < bytes.length) out += ALPHABET[n & 63];
 	}
 	return out;
 }
@@ -49,6 +71,8 @@ function fromBase64url(text) {
 	}
 	return out;
 }
+// src/core/code.ts
+var CODE_PREFIX = "SW1.";
 var ImportError = class extends Error {
 	kind;
 	constructor(kind, detail = "") {
@@ -56,11 +80,14 @@ var ImportError = class extends Error {
 		this.kind = kind;
 	}
 };
+function encodeCode(s) {
+	return CODE_PREFIX + toBase64url(utf8Encode(JSON.stringify(s)));
+}
 /** Accepts a schedule code, a link that contains `code=...`, or JSON text. */
 function decodeInput(text) {
 	let input = text.trim();
 	if (!input) throw new ImportError("empty");
-	const fromLink = input.match(/[?&#]code=([^&\s]+)/);
+	const fromLink = input.match(/[?&#]code=([^&#\s]+)/);
 	if (fromLink) input = decodeURIComponent(fromLink[1]);
 	if (input.startsWith("SW1.")) try {
 		input = utf8Decode(fromBase64url(input.slice(4).replace(/\s/g, "")));
@@ -225,6 +252,9 @@ var dicts = {
 		doneForToday: "Done for today 🎉",
 		nextOn: "Next: {day}, {time}",
 		tomorrow: "tomorrow",
+		yesterday: "yesterday",
+		prevDay: "Previous day",
+		nextDay: "Next day",
 		emptyTitle: "No schedule yet",
 		emptyHint: "Tap ⚙ to add your classes",
 		addSchedule: "Add schedule",
@@ -312,6 +342,9 @@ var dicts = {
 		sendToIphone: "Send to iPhone widget",
 		iphoneStep4: "4. Touch and hold the Home Screen → + → Scriptable → Add Widget. Tap the new widget and choose “Schedule Widget” as the Script.",
 		stepByStep: "Step-by-step guide",
+		fromWidget: "Schedule loaded from the widget",
+		keptNewer: "This editor has newer changes than the widget. Send them to the widget.",
+		notSent: "The widget does not have your latest changes yet.",
 		deleted: "Deleted",
 		nameTaken: "Another subject already has this name",
 		changeColor: "Change color",
@@ -329,6 +362,9 @@ var dicts = {
 		doneForToday: "Бүгінгі сабақтар бітті 🎉",
 		nextOn: "Келесі: {day}, {time}",
 		tomorrow: "ертең",
+		yesterday: "кеше",
+		prevDay: "Алдыңғы күн",
+		nextDay: "Келесі күн",
 		emptyTitle: "Кесте әлі жоқ",
 		emptyHint: "Сабақтарды қосу үшін ⚙ басыңыз",
 		addSchedule: "Кесте қосу",
@@ -416,6 +452,9 @@ var dicts = {
 		sendToIphone: "iPhone виджетіне жіберу",
 		iphoneStep4: "4. «Басты экранды» басып тұрыңыз → + → Scriptable → «Виджет қосу». Жаңа виджетті басып, Script ретінде «Schedule Widget» таңдаңыз.",
 		stepByStep: "Толық нұсқаулық",
+		fromWidget: "Кесте виджеттен жүктелді",
+		keptNewer: "Редактордағы өзгерістер виджеттегіден жаңа. Оларды виджетке жіберіңіз.",
+		notSent: "Виджетте соңғы өзгерістеріңіз әлі жоқ.",
 		deleted: "Жойылды",
 		nameTaken: "Мұндай атаумен пән бар",
 		changeColor: "Түсін өзгерту",
@@ -433,6 +472,9 @@ var dicts = {
 		doneForToday: "На сегодня всё 🎉",
 		nextOn: "Дальше: {day}, {time}",
 		tomorrow: "завтра",
+		yesterday: "вчера",
+		prevDay: "Предыдущий день",
+		nextDay: "Следующий день",
 		emptyTitle: "Расписания пока нет",
 		emptyHint: "Нажмите ⚙, чтобы добавить пары",
 		addSchedule: "Добавить расписание",
@@ -520,6 +562,9 @@ var dicts = {
 		sendToIphone: "Отправить в виджет iPhone",
 		iphoneStep4: "4. Удерживайте палец на экране «Домой» → + → Scriptable → «Добавить виджет». Нажмите на новый виджет и выберите Script «Schedule Widget».",
 		stepByStep: "Подробная инструкция",
+		fromWidget: "Расписание загружено из виджета",
+		keptNewer: "В редакторе изменения новее, чем в виджете. Отправьте их в виджет.",
+		notSent: "В виджете ещё нет ваших последних изменений.",
 		deleted: "Удалено",
 		nameTaken: "Предмет с таким названием уже есть",
 		changeColor: "Изменить цвет",
@@ -684,7 +729,17 @@ function makeI18n(lang) {
 // ../ios-scriptable/src/main.ts
 var SCRIPT_NAME = "Schedule Widget";
 var EDITOR = "https://mirast03.github.io/schedule-widget/";
-var SETTINGS = `${EDITOR}#/settings`;
+/**
+* A link to the editor that carries this schedule (?code=...): Safari keeps its own copy of the
+* schedule, which may be empty or old, and the editor takes the newer one.
+* `day` opens the editor's home screen on that day; `settings` opens the settings.
+*/
+function editorLink(s, opts = {}) {
+	const q = [];
+	if (opts.day) q.push(`day=${opts.day}`);
+	if (s && (s.lessons.length || s.subjects.length)) q.push(`code=${encodeURIComponent(encodeCode(s))}`);
+	return `${EDITOR}${q.length ? `?${q.join("&")}` : ""}${opts.settings ? "#/settings" : ""}`;
+}
 var fm = FileManager.local();
 var FILE = fm.joinPath(fm.documentsDirectory(), "schedule-widget.json");
 function loadSchedule() {
@@ -791,13 +846,17 @@ function timer(parent, date, size) {
 	d.lineLimit = 1;
 	d.minimumScaleFactor = .6;
 }
-function gear(parent) {
-	const sym = SFSymbol.named("gearshape.fill");
-	sym.applyFont(Font.systemFont(11));
-	const img = parent.addImage(sym.image);
+/** A small tappable symbol in the header: the gear or an arrow. */
+function headerButton(parent, symbol, url) {
+	const b = parent.addStack();
+	b.url = url;
+	b.setPadding(2, 5, 2, 5);
+	const sym = SFSymbol.named(symbol);
+	sym.applyFont(Font.boldSystemFont(11));
+	const img = b.addImage(sym.image);
 	img.imageSize = new Size(12, 12);
 	img.tintColor = color(WHITE);
-	img.imageOpacity = .55;
+	img.imageOpacity = .6;
 }
 function view(s, now) {
 	const i = makeI18n(s.lang ?? "en");
@@ -907,15 +966,22 @@ function todayList(parent, v, max, compact = false) {
 		if (o.lesson.room) text(row, o.lesson.room, Font.regularMonospacedSystemFont(size), opacity).lineLimit = 1;
 	}
 }
-function header(parent, i, now, withGear) {
-	const h = hstack(parent, 6);
+/**
+* The date and, on medium and large widgets, the buttons: ‹ › open the editor on the previous and next day
+* (Scriptable widgets cannot change in place: every tap opens an app), ⚙ opens the settings.
+* Small widgets have one tap target only (iOS), so they get no buttons.
+*/
+function header(parent, i, now, s, buttons) {
+	const h = hstack(parent, 0);
 	text(h, i.widgetDate(now), Font.semiboldSystemFont(11.5), .7).lineLimit = 1;
 	h.addSpacer();
-	if (withGear) {
-		const g = h.addStack();
-		g.url = SETTINGS;
-		gear(g);
+	if (!buttons) return;
+	if (s?.lessons.length) {
+		const day = (delta) => dateKey(addDays(now, delta));
+		headerButton(h, "chevron.left", editorLink(s, { day: day(-1) }));
+		headerButton(h, "chevron.right", editorLink(s, { day: day(1) }));
 	}
+	headerButton(h, "gearshape.fill", editorLink(s, { settings: true }));
 }
 function divider(parent) {
 	const d = parent.addStack();
@@ -940,12 +1006,12 @@ function buildWidget(s, family, now = /* @__PURE__ */ new Date()) {
 	g.colors = [color("#1E2129"), color("#14161C")];
 	g.locations = [0, 1];
 	w.backgroundGradient = g;
-	w.url = family === "small" || family.startsWith("accessory") ? SETTINGS : EDITOR;
+	w.url = editorLink(s, { settings: !s?.lessons.length });
 	const i = makeI18n(s?.lang ?? "en");
 	if (family.startsWith("accessory")) return accessory(w, s, family, now);
 	w.setPadding(12, 12, 12, 12);
 	if (!s || s.lessons.length === 0) {
-		header(w, i, now, family !== "small");
+		header(w, i, now, s, family !== "small");
 		w.addSpacer(8);
 		emptyBlock(w, i);
 		w.addSpacer();
@@ -955,7 +1021,7 @@ function buildWidget(s, family, now = /* @__PURE__ */ new Date()) {
 	const v = view(s, now);
 	w.refreshAfterDate = nextChange(v);
 	if (family === "small") {
-		header(w, v.i, now, false);
+		header(w, v.i, now, s, false);
 		w.addSpacer(6);
 		if (v.main) mainCard(w, v, true);
 		else doneBlock(w, v, true);
@@ -963,7 +1029,7 @@ function buildWidget(s, family, now = /* @__PURE__ */ new Date()) {
 		return w;
 	}
 	if (family === "medium") {
-		header(w, v.i, now, true);
+		header(w, v.i, now, s, true);
 		w.addSpacer(6);
 		const row = hstack(w, 10);
 		row.topAlignContent();
@@ -977,7 +1043,7 @@ function buildWidget(s, family, now = /* @__PURE__ */ new Date()) {
 		w.addSpacer();
 		return w;
 	}
-	header(w, v.i, now, true);
+	header(w, v.i, now, s, true);
 	w.addSpacer(8);
 	if (v.main) {
 		mainCard(w, v, false);
@@ -1075,7 +1141,7 @@ async function menu(s) {
 	} else if (choice === "menuSmall") await buildWidget(s, "small").presentSmall();
 	else if (choice === "menuMedium") await buildWidget(s, "medium").presentMedium();
 	else if (choice === "menuLarge") await buildWidget(s, "large").presentLarge();
-	else if (choice === "menuEditor") Safari.open(SETTINGS);
+	else if (choice === "menuEditor") Safari.open(editorLink(s, { settings: true }));
 }
 async function run() {
 	const stored = loadSchedule();

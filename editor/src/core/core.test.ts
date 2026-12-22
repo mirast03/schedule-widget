@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import exampleJson from '../../../schema/example.json'
 import testCases from '../../../schema/test-cases.json'
-import { decodeInput, encodeCode, ImportError, parseSchedule } from './code'
+import { decodeInput, encodeCode, ImportError, parseSchedule, receive, sameSchedule } from './code'
 import { copyDay, copyPlan, ensureSubject, setDayWeekly } from './edit'
 import { findOverlaps, lessonsOn, suggestStart, widgetState } from './schedule'
 
@@ -92,6 +92,7 @@ describe('schedule codes', () => {
   it('accepts JSON text and links', () => {
     expect(decodeInput(JSON.stringify(example)).lessons).toHaveLength(13)
     expect(decodeInput(`https://x/#import?code=${encodeCode(example)}`).subjects).toHaveLength(6)
+    expect(decodeInput(`https://x/?code=${encodeCode(example)}#/settings`).subjects).toHaveLength(6)
   })
 
   it('rejects other files with a clear reason', () => {
@@ -113,6 +114,36 @@ describe('schedule codes', () => {
   it('keeps unknown fields for newer features', () => {
     const s = decodeInput(JSON.stringify({ ...example, exceptions: [{ a: 1 }] })) as unknown as Record<string, unknown>
     expect(s.exceptions).toEqual([{ a: 1 }])
+  })
+})
+
+describe('a schedule sent by a widget link', () => {
+  const at = (iso: string) => ({ ...example, updatedAt: iso })
+  const empty = { ...example, subjects: [], lessons: [] }
+  const code = (s: typeof example) => encodeCode(s)
+
+  it('fills an empty editor', () => {
+    expect(receive(empty, code(at('2020-01-01T00:00:00Z'))).arrival).toBe('loaded')
+  })
+  it('changes nothing when the schedule is the same, even with other key order or date', () => {
+    const reverse = (v: unknown): unknown =>
+      Array.isArray(v)
+        ? v.map(reverse)
+        : v && typeof v === 'object'
+          ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reverse(x)]))
+          : v
+    const reordered = reverse(example) as typeof example
+    expect(JSON.stringify(reordered)).not.toBe(JSON.stringify(example))
+    expect(sameSchedule(reordered, example)).toBe(true)
+    expect(receive(at('2030-01-01T00:00:00Z'), JSON.stringify(reordered)).arrival).toBe('same')
+  })
+  it('takes a newer schedule and keeps a newer local one', () => {
+    const local = { ...at('2027-01-05T00:00:00Z'), lessons: example.lessons.slice(1) }
+    expect(receive(local, code(at('2027-01-06T00:00:00Z')))).toMatchObject({ arrival: 'loaded' })
+    expect(receive(local, code(at('2027-01-04T00:00:00Z')))).toEqual({ schedule: local, arrival: 'keptNewer' })
+  })
+  it('ignores a broken code', () => {
+    expect(receive(example, 'SW1.@@@')).toEqual({ schedule: example, arrival: 'broken' })
   })
 })
 

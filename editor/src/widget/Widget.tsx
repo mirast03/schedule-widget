@@ -1,10 +1,10 @@
 // The widget: the current or next class, its room, a countdown and today's list.
 // The layout follows the original macOS widget.
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useI18n } from '../hooks'
-import { secondsUntil, widgetState, type Occurrence } from '../core/schedule'
+import { lessonsOn, secondsUntil, widgetState, type Occurrence } from '../core/schedule'
 import type { Schedule } from '../core/types'
-import { formatTime, momentOf, parseDateKey } from '../core/time'
+import { dateKey, daysBetween, formatTime, momentOf, parseDateKey } from '../core/time'
 import './Widget.css'
 
 interface Props {
@@ -12,18 +12,82 @@ interface Props {
   now: Date
   /** Shows the gear button when given. */
   onSettings?: () => void
+  /** Another day to show instead of today (YYYY-MM-DD). */
+  day?: string
+  /** Shows the arrows that flip the days when given. */
+  onShift?: (delta: number) => void
+  onToday?: () => void
 }
 
 const span = (o: Occurrence) => `${formatTime(o.startMin)}–${formatTime(o.endMin)}`
 const tint = (o: Occurrence) => ({ '--c': o.subject.color }) as CSSProperties
 
-export function Widget({ schedule, now, onSettings }: Props) {
+export function Widget({ schedule, now, onSettings, day, onShift, onToday }: Props) {
   const i = useI18n()
+  const empty = schedule.lessons.length === 0
+  const header = (left: string, right: ReactNode) => (
+    <header className="w-head">
+      <span>{left}</span>
+      <span className="w-head-right">
+        {right}
+        {onShift && !empty && (
+          <>
+            <button className="w-icon" onClick={() => onShift(-1)} title={i.t('prevDay')} aria-label={i.t('prevDay')}>
+              <ChevronIcon left />
+            </button>
+            <button className="w-icon" onClick={() => onShift(1)} title={i.t('nextDay')} aria-label={i.t('nextDay')}>
+              <ChevronIcon />
+            </button>
+          </>
+        )}
+        {onSettings && (
+          <button className="w-icon w-gear" onClick={onSettings} title={i.t('settings')} aria-label={i.t('settings')}>
+            <GearIcon />
+          </button>
+        )}
+      </span>
+    </header>
+  )
+
+  if (day && !empty) {
+    const list = lessonsOn(schedule, day)
+    const date = parseDateKey(day)
+    const ahead = daysBetween(dateKey(now), day)
+    const title = ahead === 1 ? i.t('tomorrow') : ahead === -1 ? i.t('yesterday') : i.weekdayLong(date)
+    return (
+      <section className="widget" aria-label={i.t('title')}>
+        {header(
+          `${i.weekdayShort(date)}, ${i.shortDate(date)}`,
+          onToday && (
+            <button className="w-today" onClick={onToday}>
+              {i.t('today')}
+            </button>
+          ),
+        )}
+        <div className="w-done">
+          <div className="w-big">{title.charAt(0).toLocaleUpperCase() + title.slice(1)}</div>
+          <div className="w-sub">{list.length ? i.classes(list.length) : i.t('noClassesDay')}</div>
+        </div>
+        {list.length > 0 && (
+          <ul className="w-list">
+            {list.map((o) => (
+              <li key={o.lesson.id} style={tint(o)}>
+                <span className="w-bar" />
+                <span className="w-time">{span(o)}</span>
+                <span className="w-lname">{o.subject.name}</span>
+                <span className="w-room">{o.lesson.room}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
+
   const { today, current, next, nextDaysAhead } = widgetState(schedule, now)
   const nextToday = next && nextDaysAhead === 0 ? next : undefined
   const t = now.getTime()
   const noneStartedYet = today.length > 0 && momentOf(today[0].date, today[0].startMin).getTime() > t
-  const empty = schedule.lessons.length === 0
 
   const smallNext = (o: Occurrence, title: string) => (
     <div className="w-small" style={tint(o)}>
@@ -115,17 +179,7 @@ export function Widget({ schedule, now, onSettings }: Props) {
 
   return (
     <section className="widget" aria-label={i.t('title')}>
-      <header className="w-head">
-        <span>{i.widgetDate(now)}</span>
-        <span className="w-head-right">
-          <span className="w-clock">{i.clock(now)}</span>
-          {onSettings && (
-            <button className="w-gear" onClick={onSettings} title={i.t('settings')} aria-label={i.t('settings')}>
-              <GearIcon />
-            </button>
-          )}
-        </span>
-      </header>
+      {header(i.widgetDate(now), <span className="w-clock">{i.clock(now)}</span>)}
 
       {main}
 
@@ -145,6 +199,21 @@ export function Widget({ schedule, now, onSettings }: Props) {
         </ul>
       )}
     </section>
+  )
+}
+
+function ChevronIcon({ left = false }: { left?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+      <path
+        d={left ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }
 

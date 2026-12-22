@@ -35,23 +35,43 @@
   align-items: center;
   gap: calc(var(--u) * 6);
 }
-.w-gear {
+.w-icon {
   display: grid;
   place-items: center;
-  padding: calc(var(--u) * 2);
-  margin: calc(var(--u) * -2) calc(var(--u) * -3) calc(var(--u) * -2) 0;
+  /* A bigger target than the icon, for fingers. */
+  padding: calc(var(--u) * 4);
+  margin: calc(var(--u) * -4) calc(var(--u) * -3);
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: rgba(255, 255, 255, 0.55);
   font-size: calc(var(--u) * 12);
   cursor: pointer;
-  transition: color 0.15s, transform 0.3s;
+  transition: color 0.15s, transform 0.3s, background 0.15s;
+}
+.w-icon:hover,
+.w-icon:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.w-icon:last-child {
+  margin-right: calc(var(--u) * -4);
 }
 .w-gear:hover,
 .w-gear:focus-visible {
-  color: #fff;
+  background: transparent;
   transform: rotate(45deg);
+}
+.w-today {
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 7);
+  border: 0;
+  border-radius: 99px;
+  background: #5c9eff;
+  color: #fff;
+  font: inherit;
+  font-size: calc(var(--u) * 10.5);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* Main card */

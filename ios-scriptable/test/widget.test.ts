@@ -70,16 +70,35 @@ describe('drawing', () => {
     expect(t).toContain('до начала')
   })
 
-  it('opens the editor settings from the gear', async () => {
+  it('links the arrows and the gear to the editor, with the schedule in the link', async () => {
     const m = await load()
-    const w = m.buildWidget(schedule, 'medium', local('2027-01-11T09:20')) as unknown as { node: Node }
-    const urls: string[] = []
-    const walk = (n: Node) => {
-      if (n.props.url) urls.push(String(n.props.url))
-      n.children.forEach(walk)
+    const urlsOf = (family: 'small' | 'medium' | 'large', s = schedule) => {
+      const w = m.buildWidget(s, family, local('2027-01-11T09:20')) as unknown as { node: Node }
+      const urls: string[] = []
+      const walk = (n: Node) => {
+        if (n.props.url) urls.push(String(n.props.url))
+        n.children.forEach(walk)
+      }
+      walk(w.node)
+      return urls
     }
-    walk(w.node)
-    expect(urls).toContain('https://mirast03.github.io/schedule-widget/#/settings')
+    const code = `code=${encodeURIComponent(encodeCode(schedule))}`
+    const base = 'https://mirast03.github.io/schedule-widget/'
+    for (const family of ['medium', 'large'] as const) {
+      const urls = urlsOf(family)
+      expect(urls).toContain(`${base}?${code}`) // the whole widget
+      expect(urls).toContain(`${base}?day=2027-01-10&${code}`) // ‹
+      expect(urls).toContain(`${base}?day=2027-01-12&${code}`) // ›
+      expect(urls).toContain(`${base}?${code}#/settings`) // ⚙
+    }
+    // Small widgets have one tap target only.
+    expect(urlsOf('small')).toEqual([`${base}?${code}`])
+    // The link's code opens the same schedule in the editor.
+    const { decodeInput } = await import('../../editor/src/core/code')
+    expect(decodeInput(urlsOf('large')[1]).lessons).toEqual(schedule.lessons)
+    // An empty widget opens the settings, without arrows.
+    const empty = { ...schedule, subjects: [], lessons: [] }
+    expect(urlsOf('medium', empty)).toEqual([`${base}#/settings`, `${base}#/settings`])
   })
 
   it('writes previews when PREVIEW_DIR is set', async () => {

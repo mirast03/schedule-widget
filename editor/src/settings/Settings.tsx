@@ -15,6 +15,7 @@ import { LanguageCard } from './LanguageCard'
 import { LessonForm } from './LessonForm'
 import { SubjectsCard } from './SubjectsCard'
 import { WidgetsCard } from './WidgetsCard'
+import { device, useSend } from '../widgets'
 
 interface Props {
   schedule: Schedule
@@ -35,6 +36,8 @@ export function Settings({ schedule, setSchedule, now, onBack }: Props) {
   const [copying, setCopying] = useState(false)
   // The switch of a day without classes decides how new classes repeat. On by default.
   const [emptyDayWeekly, setEmptyDayWeekly] = useState<Record<string, boolean>>({})
+  const dev = device()
+  const [synced, send] = useSend(schedule)
 
   const day = lessonsOn(schedule, selected)
   const weekly = day.length > 0 ? day.some((o) => o.lesson.repeat === 'weekly') : (emptyDayWeekly[selected] ?? true)
@@ -65,6 +68,15 @@ export function Settings({ schedule, setSchedule, now, onBack }: Props) {
         </button>
         <h1>{i.t('title')}</h1>
       </header>
+
+      {dev && !synced && schedule.lessons.length > 0 && (
+        <div className="sync-bar" role="status">
+          <span>{i.t('notSent')}</span>
+          <button className="btn primary small" onClick={() => send(dev)}>
+            {i.t(dev === 'mac' ? 'sendToMac' : 'sendToIphone')}
+          </button>
+        </div>
+      )}
 
       <div className="s-grid">
         <section className="card s-cal">
