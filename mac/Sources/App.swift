@@ -5,7 +5,7 @@ import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
 
-let editorURL = URL(string: "https://mirast03.github.io/schedule-widget/#/settings")!
+let editorBase = "https://mirast03.github.io/schedule-widget/"
 /// See it with: log stream --predicate 'subsystem == "io.github.mirast03.schedulewidget"' --level debug
 let log = Logger(subsystem: "io.github.mirast03.schedulewidget", category: "widget")
 
@@ -17,6 +17,8 @@ final class Store: ObservableObject {
     let file: URL
     @Published private(set) var schedule: Schedule?
     @Published var notice: String?
+    /// Another day shown with the arrows; nil = today, live.
+    @Published var shownDay: Day?
     private var loadedModified: Date?
     private var noticeTimer: Timer?
 
@@ -54,6 +56,18 @@ final class Store: ObservableObject {
     /// Picks up changes made to the file by other programs.
     func reloadIfChanged() {
         if modified != loadedModified { load() }
+    }
+
+    /// A link to the editor that carries this schedule (?code=...), because the browser keeps its own copy,
+    /// which may be empty or old. The editor takes the newer one.
+    func editorLink(settings: Bool) -> URL {
+        var url = editorBase
+        if schedule != nil, let data = try? Data(contentsOf: file) {
+            // Compact JSON keeps the link short.
+            let compact = (try? JSONSerialization.jsonObject(with: data)).flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+            url += "?code=" + ScheduleFile.code(compact ?? data)
+        }
+        return URL(string: url + (settings ? "#/settings" : ""))!
     }
 
     /// Imports a schedule code, an import link or JSON text. The previous file is kept as schedule.previous.json.
@@ -160,16 +174,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         host.addSubview(close)
         host.closeButton = close
 
-        // Invisible button over the gear drawn by SwiftUI: opens the editor
-        let hit = gearSize + 8
-        let gear = ClickButton(title: "", target: self, action: #selector(openEditor))
-        gear.isTransparent = true
-        gear.toolTip = l.t(.settings)
-        let top = widgetPadding - 4
-        gear.frame = NSRect(x: widgetWidth - widgetPadding - gearSize - 4, y: host.isFlipped ? top : host.frame.height - top - hit,
-                            width: hit, height: hit)
-        gear.autoresizingMask = host.isFlipped ? [.minXMargin, .maxYMargin] : [.minXMargin, .minYMargin]
-        host.addSubview(gear)
+        // Invisible buttons over the gear, the arrows and the "Today" pill drawn by SwiftUI (WidgetView.swift).
+        // From the right edge of the content: gear, ›, ‹, then the pill.
+        let right = widgetWidth - widgetPadding
+        let gearX = right - gearSize
+        let nextX = gearX - headerSpacing - arrowSize
+        let prevX = nextX - headerSpacing - arrowSize
+        let todayX = prevX - headerSpacing - todayWidth
+        let half = headerSpacing / 2
+        gearButton = headerButton(x: gearX - half, width: right + 4 - (gearX - half), action: #selector(openEditor))
+        nextButton = headerButton(x: nextX - half, width: arrowSize + headerSpacing, action: #selector(nextDay))
+        prevButton = headerButton(x: prevX - half, width: arrowSize + headerSpacing, action: #selector(previousDay))
+        todayButton = headerButton(x: todayX - 2, width: todayWidth + 4, action: #selector(showToday))
+        updateHeaderButtons()
 
         // Menu bar icon
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -190,6 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async {
                 guard let self else { return }
                 if !self.clock.isPaused { self.clock.resume() }
+                self.updateHeaderButtons()
                 self.fitWindow()
             }
         }
@@ -203,10 +221,96 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if !isHiddenByUser { window.orderFront(nil) }
         updateRunning()
+        if ProcessInfo.processInfo.environment["SW_SELFTEST"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.selfTest() }
+        }
+    }
+
+    /// SW_SELFTEST=1: clicks the header with synthetic mouse events, prints what happened and quits.
+    /// Checks that the invisible buttons sit on the symbols and get the clicks (no Accessibility access needed).
+    func selfTest() {
+        func click(_ x: CGFloat) -> String {
+            // A point in the middle of the header line, `x` from the widget's left edge.
+            let local = NSPoint(x: x, y: host.isFlipped ? widgetPadding + gearSize / 2 : host.bounds.height - widgetPadding - gearSize / 2)
+            let inWindow = host.convert(local, to: nil)
+            let hit = window.contentView?.superview?.hitTest(window.contentView!.superview!.convert(inWindow, from: nil))
+            let name = hit === gearButton ? "gear" : hit === prevButton ? "prev" : hit === nextButton ? "next" : hit === todayButton ? "today" : String(describing: type(of: hit as Any))
+            if hit !== gearButton {
+                for type in [NSEvent.EventType.leftMouseUp, .leftMouseDown] {
+                    let e = NSEvent.mouseEvent(with: type, location: inWindow, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+                    if type == .leftMouseUp { NSApp.postEvent(e, atStart: false) } else { window.sendEvent(e) }
+                }
+            }
+            return name
+        }
+        let right = widgetWidth - widgetPadding
+        let today = Day(Date())
+        let gearX = right - gearSize / 2, nextX = right - gearSize - headerSpacing - arrowSize / 2
+        let prevX = nextX - headerSpacing - arrowSize, pillX = prevX - arrowSize / 2 - headerSpacing - todayWidth / 2
+        let shown = { self.store.shownDay?.key ?? "today" }
+        let steps: [() -> String] = [
+            { "gear symbol -> \(click(gearX))" },
+            { "› symbol -> \(click(nextX))" },
+            { "  shows \(shown()) (tomorrow is \(today.adding(days: 1).key))" },
+            { "‹ symbol -> \(click(prevX))" },
+            { "‹ symbol -> \(click(prevX))" },
+            { "  shows \(shown()) (yesterday is \(today.adding(days: -1).key))" },
+            { "Today pill -> \(click(pillX))" },
+            { "  shows \(shown())" },
+            { "date text -> \(click(40)) (drags the widget)" },
+            {
+                let u = self.store.editorLink(settings: true).absoluteString
+                let same = (try? ScheduleFile.parse(ScheduleFile.jsonData(fromInput: u)))?.lessons.count == self.store.schedule?.lessons.count
+                return "gear link: \(u.count) characters, ends with #/settings: \(u.hasSuffix("#/settings")), carries this schedule: \(same)"
+            },
+        ]
+        func run(_ i: Int) {
+            guard i < steps.count else { fflush(stdout); NSApp.terminate(nil); return }
+            print(steps[i]())
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { run(i + 1) }
+        }
+        run(0)
     }
 
     private var storeChanges: AnyCancellable?
     private var screensAsleep = false
+    private var gearButton, prevButton, nextButton, todayButton: NSButton!
+    private var backToToday: Timer?
+
+    func headerButton(x: CGFloat, width: CGFloat, action: Selector) -> NSButton {
+        let b = ClickButton(title: "", target: self, action: action)
+        b.isTransparent = true
+        let top = widgetPadding - 4, height = gearSize + 8
+        b.frame = NSRect(x: x, y: host.isFlipped ? top : host.frame.height - top - height, width: width, height: height)
+        b.autoresizingMask = host.isFlipped ? [.minXMargin, .maxYMargin] : [.minXMargin, .minYMargin]
+        host.addSubview(b)
+        return b
+    }
+
+    /// The arrows exist only with classes; the pill only while another day is shown.
+    func updateHeaderButtons() {
+        let hasClasses = !(store.schedule?.isEmpty ?? true)
+        prevButton.isHidden = !hasClasses
+        nextButton.isHidden = !hasClasses
+        todayButton.isHidden = !hasClasses || store.shownDay == nil
+        gearButton.toolTip = l.t(.settings)
+        prevButton.toolTip = l.t(.prevDay)
+        nextButton.toolTip = l.t(.nextDay)
+    }
+
+    @objc func previousDay() { shiftDay(-1) }
+    @objc func nextDay() { shiftDay(1) }
+    @objc func showToday() { store.shownDay = nil }
+
+    func shiftDay(_ delta: Int) {
+        let today = Day(Date())
+        let day = (store.shownDay ?? today).adding(days: delta)
+        store.shownDay = day == today ? nil : day
+        // Back to today by itself after a while, so the widget never stays on another day by mistake.
+        backToToday?.invalidate()
+        backToToday = Timer.scheduledTimer(withTimeInterval: 120, repeats: false) { [weak self] _ in self?.store.shownDay = nil }
+    }
 
     /// Pauses the clock while the widget is hidden, covered by windows, the screen is off or locked.
     @objc func updateRunning(_ note: Notification? = nil) {
@@ -265,7 +369,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateRunning()
     }
 
-    @objc func openEditor() { NSWorkspace.shared.open(editorURL) }
+    @objc func openEditor() { NSWorkspace.shared.open(store.editorLink(settings: true)) }
 
     @objc func pasteSchedule() {
         importSchedule(NSPasteboard.general.string(forType: .string) ?? "")
@@ -311,12 +415,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 struct Main {
     static func main() {
         let args = CommandLine.arguments
-        // Schedule --snapshot out.png "2027-01-11 09:20" [schedule.json]
+        // Schedule --snapshot out.png "2027-01-11 09:20" [schedule.json] [shown day YYYY-MM-DD]
         if args.count >= 4, args[1] == "--snapshot" {
             let f = DateFormatter()
             f.dateFormat = "yyyy-MM-dd HH:mm"
             let clock = Clock(now: f.date(from: args[3]) ?? Date())
             let store = args.count >= 5 ? Store(file: URL(fileURLWithPath: args[4])) : Store()
+            if args.count >= 6 { store.shownDay = Day(key: args[5]) }
             MainActor.assumeIsolated {
                 let r = ImageRenderer(content: WidgetView(clock: clock, store: store, snapshot: true).padding(16).background(Color(white: 0.35)))
                 r.scale = 2

@@ -68,7 +68,7 @@ enum ScheduleFile {
     static func jsonData(fromInput text: String) throws -> Data {
         var input = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if input.isEmpty { throw ImportError.empty }
-        if let re = try? NSRegularExpression(pattern: "[?&#]code=([^&\\s]+)"),
+        if let re = try? NSRegularExpression(pattern: "[?&#]code=([^&#\\s]+)"),
            let m = re.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
            let r = Range(m.range(at: 1), in: input) {
             input = String(input[r]).removingPercentEncoding ?? String(input[r])
@@ -83,6 +83,12 @@ enum ScheduleFile {
             return data
         }
         return Data(input.utf8)
+    }
+
+    /// The schedule code of a schedule file: "SW1." + base64url of the JSON (the editor reads it).
+    static func code(_ data: Data) -> String {
+        codePrefix + data.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     }
 
     /// Checks the JSON and decodes it. Unknown fields are ignored.

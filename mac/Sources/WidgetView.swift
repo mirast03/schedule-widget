@@ -48,8 +48,12 @@ extension Color {
     }
 }
 
-/// Size of the gear in the header; an invisible AppKit button sits on top of it to catch clicks.
+/// Sizes in the header. Invisible AppKit buttons sit on top of the gear, the arrows and the "Today" pill
+/// to catch clicks (App.swift), so these frames are fixed.
 let gearSize: CGFloat = 13
+let arrowSize: CGFloat = 14
+let todayWidth: CGFloat = 54
+let headerSpacing: CGFloat = 6
 let widgetPadding: CGFloat = 12
 let widgetWidth: CGFloat = 252
 
@@ -63,12 +67,30 @@ struct WidgetView: View {
         let now = clock.now
         let s = store.schedule
         let l = L10n(s?.lang)
+        let hasClasses = !(s?.isEmpty ?? true)
+        let shown = hasClasses ? store.shownDay : nil
 
         VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 6) {
-                Text(l.widgetDate(now))
-                Spacer()
-                Text(l.clock(now)).monospacedDigit()
+            HStack(spacing: headerSpacing) {
+                Text(shown.map(l.shortDate) ?? l.widgetDate(now)).lineLimit(1).minimumScaleFactor(0.85)
+                Spacer(minLength: 4)
+                if shown != nil {
+                    Text(l.t(.today))
+                        .font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(.white)
+                        .frame(width: todayWidth, height: 16)
+                        .background(Capsule().fill(Color(hex: "#5C9EFF")))
+                } else {
+                    Text(l.clock(now)).monospacedDigit()
+                }
+                if hasClasses {
+                    ForEach(["chevron.left", "chevron.right"], id: \.self) { name in
+                        Image(systemName: name)
+                            .font(.system(size: 10.5, weight: .bold))
+                            .frame(width: arrowSize, height: gearSize)
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
+                }
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 11.5))
                     .frame(width: gearSize, height: gearSize)
@@ -83,7 +105,9 @@ struct WidgetView: View {
                     .foregroundStyle(Color(hex: "#6BD98C"))
             }
 
-            if let s, !s.isEmpty {
+            if let s, let d = shown {
+                dayView(s.lessons(on: d), day: d, now: now, l: l)
+            } else if let s, !s.isEmpty {
                 content(s.state(at: now), now: now, l: l)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
@@ -142,24 +166,44 @@ struct WidgetView: View {
             Divider().overlay(Color.white.opacity(0.15))
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(st.today, id: \.lesson.id) { o in
-                    let done = now >= o.end
-                    let isNow = st.current?.lesson.id == o.lesson.id
-                    HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 2).fill(Color(hex: o.subject.color).opacity(done ? 0.5 : 1))
-                            .frame(width: 3, height: 14)
-                        Text(span(o)).font(.system(size: 10.5).monospacedDigit())
-                            .lineLimit(1).fixedSize().frame(width: 72, alignment: .leading)
-                        Text(o.subject.name).font(.system(size: 10.5, weight: .semibold)).lineLimit(1)
-                        Spacer(minLength: 6)
-                        Text(o.lesson.room).font(.system(size: 10.5, design: .monospaced)).lineLimit(1).fixedSize()
-                    }
-                    .foregroundStyle(.white.opacity(done ? 0.35 : 0.9))
-                    .strikethrough(done, color: .white.opacity(0.35))
-                    .padding(.vertical, 2).padding(.horizontal, 6)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(isNow ? Color.white.opacity(0.12) : .clear))
+                    row(o, done: now >= o.end, isNow: st.current?.lesson.id == o.lesson.id)
                 }
             }
         }
+    }
+
+    /// Another day, opened with the arrows: its classes, without countdowns.
+    @ViewBuilder
+    func dayView(_ list: [Occurrence], day: Day, now: Date, l: L10n) -> some View {
+        let ahead = Day(now).days(to: day)
+        let title = ahead == 1 ? l.t(.tomorrow) : ahead == -1 ? l.t(.yesterday) : l.weekdayLong(day)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title.capitalizedFirst).font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+            Text(list.isEmpty ? l.t(.noClassesDay) : l.classes(list.count))
+                .font(.system(size: 11)).foregroundStyle(.white.opacity(0.75))
+        }
+        if !list.isEmpty {
+            Divider().overlay(Color.white.opacity(0.15))
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(list, id: \.lesson.id) { o in row(o, done: false, isNow: false) }
+            }
+        }
+    }
+
+    func row(_ o: Occurrence, done: Bool, isNow: Bool) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 2).fill(Color(hex: o.subject.color).opacity(done ? 0.5 : 1))
+                .frame(width: 3, height: 14)
+            Text(span(o)).font(.system(size: 10.5).monospacedDigit())
+                .lineLimit(1).fixedSize().frame(width: 72, alignment: .leading)
+            Text(o.subject.name).font(.system(size: 10.5, weight: .semibold)).lineLimit(1)
+            Spacer(minLength: 6)
+            Text(o.lesson.room).font(.system(size: 10.5, design: .monospaced)).lineLimit(1).fixedSize()
+        }
+        .foregroundStyle(.white.opacity(done ? 0.35 : 0.9))
+        .strikethrough(done, color: .white.opacity(0.35))
+        .padding(.vertical, 2).padding(.horizontal, 6)
+        .background(RoundedRectangle(cornerRadius: 6).fill(isNow ? Color.white.opacity(0.12) : .clear))
     }
 
     func span(_ o: Occurrence) -> String { "\(formatTime(o.startMin))–\(formatTime(o.endMin))" }

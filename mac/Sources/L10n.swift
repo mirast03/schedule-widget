@@ -5,6 +5,7 @@ import Foundation
 enum Key: String, CaseIterable {
     case now, left, untilStart, firstClass, nextClass, next, inTime
     case noClassesToday, doneForToday, nextOn, tomorrow, emptyTitle, emptyHint, settings
+    case yesterday, today, noClassesDay, prevDay, nextDay
     case updated, showWidget, hideWidget, editSchedule, pasteSchedule, openFile, quit
     case importFailed, errEmptyClipboard, errNotSchedule, errNewerVersion, errInvalid
 }
@@ -15,6 +16,8 @@ private let texts: [String: [Key: String]] = [
         .next: "Next", .inTime: "in {t}", .noClassesToday: "No classes today 🎉", .doneForToday: "Done for today 🎉",
         .nextOn: "Next: {day}, {time}", .tomorrow: "tomorrow", .emptyTitle: "No schedule yet",
         .emptyHint: "Click ⚙ to add your classes", .settings: "Settings",
+        .yesterday: "yesterday", .today: "Today", .noClassesDay: "No classes on this day",
+        .prevDay: "Previous day", .nextDay: "Next day",
         .updated: "Schedule updated", .showWidget: "Show widget", .hideWidget: "Hide widget",
         .editSchedule: "Edit schedule…", .pasteSchedule: "Paste schedule from clipboard", .openFile: "Open schedule file…",
         .quit: "Quit", .importFailed: "Could not load the schedule",
@@ -28,6 +31,8 @@ private let texts: [String: [Key: String]] = [
         .next: "Далее", .inTime: "через {t}", .noClassesToday: "Сегодня пар нет 🎉", .doneForToday: "На сегодня всё 🎉",
         .nextOn: "Дальше: {day}, {time}", .tomorrow: "завтра", .emptyTitle: "Расписания пока нет",
         .emptyHint: "Нажмите ⚙, чтобы добавить пары", .settings: "Настройки",
+        .yesterday: "вчера", .today: "Сегодня", .noClassesDay: "В этот день пар нет",
+        .prevDay: "Предыдущий день", .nextDay: "Следующий день",
         .updated: "Расписание обновлено", .showWidget: "Показать виджет", .hideWidget: "Скрыть виджет",
         .editSchedule: "Изменить расписание…", .pasteSchedule: "Вставить расписание из буфера", .openFile: "Открыть файл расписания…",
         .quit: "Выйти", .importFailed: "Не удалось загрузить расписание",
@@ -41,6 +46,8 @@ private let texts: [String: [Key: String]] = [
         .next: "Келесі", .inTime: "{t} кейін", .noClassesToday: "Бүгін сабақ жоқ 🎉", .doneForToday: "Бүгінгі сабақтар бітті 🎉",
         .nextOn: "Келесі: {day}, {time}", .tomorrow: "ертең", .emptyTitle: "Кесте әлі жоқ",
         .emptyHint: "Сабақтарды қосу үшін ⚙ басыңыз", .settings: "Баптаулар",
+        .yesterday: "кеше", .today: "Бүгін", .noClassesDay: "Бұл күні сабақ жоқ",
+        .prevDay: "Алдыңғы күн", .nextDay: "Келесі күн",
         .updated: "Кесте жаңартылды", .showWidget: "Виджетті көрсету", .hideWidget: "Виджетті жасыру",
         .editSchedule: "Кестені өзгерту…", .pasteSchedule: "Кестені буферден қою", .openFile: "Кесте файлын ашу…",
         .quit: "Шығу", .importFailed: "Кестені жүктеу мүмкін болмады",
@@ -87,6 +94,13 @@ struct L10n {
         return format(date, lang == "ru" ? "EEEE, d MMM" : "EEEE, MMM d").capitalizedFirst
     }
 
+    /// "Sun, Jan 10" (header of another day, next to the "Today" pill)
+    func shortDate(_ day: Day) -> String {
+        let d = day.moment(12 * 60)
+        if lang == "kk" { return "\(weekdayShort(day)), \(day.day) \(kkMonthsShort[day.month - 1])" }
+        return "\(weekdayShort(day)), " + format(d, lang == "ru" ? "d MMM" : "MMM d")
+    }
+
     /// "14:05"
     func clock(_ date: Date) -> String {
         let c = Day.calendar.dateComponents([.hour, .minute], from: date)
@@ -113,6 +127,17 @@ struct L10n {
         if d > 0 { return "\(d)\(u.0) \(h)\(u.1)" }
         if h > 0 { return "\(h)\(u.1) \(m)\(u.2)" }
         return String(format: "%d:%02d", m, s % 60)
+    }
+
+    /// "1 class", "3 classes"
+    func classes(_ n: Int) -> String {
+        switch lang {
+        case "ru":
+            let word = n % 10 == 1 && n % 100 != 11 ? "пара" : (2...4).contains(n % 10) && !(12...14).contains(n % 100) ? "пары" : "пар"
+            return "\(n) \(word)"
+        case "kk": return "\(n) сабақ"
+        default: return "\(n) \(n == 1 ? "class" : "classes")"
+        }
     }
 
     func message(for error: Error) -> String {

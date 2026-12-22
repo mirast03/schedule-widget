@@ -40,6 +40,8 @@ check((try? ScheduleFile.parse(ScheduleFile.jsonData(fromInput: "schedulewidget:
 func error(_ text: String) -> ImportError? {
     do { _ = try ScheduleFile.parse(ScheduleFile.jsonData(fromInput: text)); return nil } catch { return error as? ImportError }
 }
+check((try? ScheduleFile.parse(ScheduleFile.jsonData(fromInput: "https://x/?code=\(code)#/settings")))?.lessons.count == 13, "reads an editor link")
+check(ScheduleFile.code(exampleData) == code, "writes the editor's schedule code")
 check(error("") == .empty, "empty input")
 check(error("hello") == .notSchedule, "not a schedule")
 check(error("{\"format\":\"schedule-widget\",\"version\":2}") == .newerVersion, "newer version")
@@ -59,10 +61,13 @@ check(L10n("ru").widgetDate(monday.moment(600)) == "Понедельник, 11 �
 check(L10n("kk").widgetDate(monday.moment(600)) == "Дүйсенбі, 11 қаң.", "Kazakh date")
 check(L10n("ru").weekdayLong(monday) == "понедельник" && L10n("ru").weekdayShort(monday) == "Пн", "Russian weekdays",
       L10n("ru").weekdayLong(monday) + " " + L10n("ru").weekdayShort(monday))
+check(L10n("en").shortDate(monday) == "Mon, Jan 11" && L10n("ru").shortDate(monday) == "Пн, 11 янв."
+      && L10n("kk").shortDate(monday) == "Дс, 11 қаң.", "short dates", L10n("ru").shortDate(monday))
 check(L10n("xx").lang == "en", "unknown language falls back to English")
 
-if failures > 0 { print("\(failures) FAILED"); exit(1) }
-print("All passed")
+check(L10n("ru").classes(1) == "1 пара" && L10n("ru").classes(3) == "3 пары" && L10n("ru").classes(5) == "5 пар"
+      && L10n("ru").classes(12) == "12 пар" && L10n("ru").classes(21) == "21 пара", "Russian plural of classes")
+check(L10n("en").classes(1) == "1 class" && L10n("en").classes(2) == "2 classes", "English plural of classes")
 
 print("Redraw timing")
 let tz = TimeZone.current
@@ -76,3 +81,6 @@ check(nextRedraw(example, now: at("2027-01-11T09:20:00")) == at("2027-01-11T09:2
 check(nextRedraw(example, now: at("2027-01-09T12:00:05")) == at("2027-01-09T12:01:00"), "weekend: next minute")
 check(nextRedraw(nil, now: at("2027-01-09T12:00:05")) == at("2027-01-09T12:01:00"), "no schedule: next minute")
 _ = tz
+
+if failures > 0 { print("\(failures) FAILED"); exit(1) }
+print("All passed")
