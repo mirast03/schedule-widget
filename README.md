@@ -14,7 +14,7 @@ No server and no sign-up. Your schedule stays on your devices and moves between 
 
 ## Editor
 
-Open https://mirast03.github.io/schedule-widget/. The main screen is the widget; the small gear opens the settings:
+Open https://mirast03.github.io/schedule-widget/. The main screen is the widget: the ‹ › arrows (or the ← → keys) show the classes of other days, **Today** goes back, and the small gear opens the settings:
 
 - **Calendar**: pick a day. Dots show its classes in their subject colors.
 - **Every Monday** (bottom left of the calendar): on, the day's classes repeat every week; off, they stay only on that date.
@@ -38,11 +38,13 @@ npm run build    # production build in editor/dist
 
 For checking: `?now=2027-01-11T09:20` fakes the clock, `?demo` shows the example schedule without saving anything.
 
+The widgets open the editor with their schedule in the link (`?code=SW1…`, plus `day=YYYY-MM-DD` from the arrows), because each browser keeps its own copy, which may be empty or old. The editor takes the widget's schedule when it is the same age or newer (keeping the replaced one in `localStorage["schedule-widget.previous"]`), keeps its own when that is newer, and then removes the code from the address. When the widget is known to have an older schedule, the settings show a **Send to … widget** reminder.
+
 Every push to `main` that touches `editor/` or `schema/` is tested, built and published to GitHub Pages by [.github/workflows/editor.yml](.github/workflows/editor.yml).
 
 ## Mac widget
 
-A small widget on the desktop: the current or next class, its room, a live countdown and today's list. Drag it anywhere. The × (on hover) or a right click hides it; the calendar icon in the menu bar shows it again. The ⚙ opens the editor.
+A small widget on the desktop: the current or next class, its room, a live countdown and today's list. Drag it anywhere. The ‹ › arrows show the classes of other days right in the widget; **Today** (or two minutes without clicks) goes back. The × (on hover) or a right click hides it; the calendar icon in the menu bar shows it again. The ⚙ opens the editor with the widget's schedule.
 
 Needs macOS 13 or newer and Swift (Xcode or the Command Line Tools: `xcode-select --install`).
 
@@ -53,6 +55,8 @@ cd mac
 ./build.sh test        # run schema/test-cases.json against the Swift code
 ./build.sh             # only build mac/build/Schedule Widget.app
 ```
+
+Check that clicks reach the header buttons (no Accessibility access needed): `SW_SELFTEST=1 "build/Schedule Widget.app/Contents/MacOS/ScheduleDesktopWidget"` clicks the gear, the arrows and *Today* with synthetic events and prints what happened.
 
 ### Getting the schedule into the widget
 
@@ -77,7 +81,7 @@ Home Screen widgets (small, medium, large) and Lock Screen widgets, made with th
 4. In the editor tap **Send to iPhone widget** and allow opening Scriptable. It says “Schedule updated” and shows a preview.
 5. Touch and hold the Home Screen → **+** → **Scriptable** → pick a size → **Add Widget**. Tap the new widget (while the icons jiggle) and set **Script** to *Schedule Widget*. Lock Screen: customize the Lock Screen → add a Scriptable widget → choose the same script.
 
-After every change in the editor tap **Send to iPhone widget** again. Without the editor: copy the schedule code, open the script in Scriptable and choose **Paste schedule from clipboard**.
+After every change in the editor tap **Send to iPhone widget** again. After an update of the script (new features), copy it again in the editor and paste it over the old one in Scriptable. Without the editor: copy the schedule code, open the script in Scriptable and choose **Paste schedule from clipboard**.
 
 The script is also in this repository: [ios-scriptable/Schedule Widget.js](ios-scriptable/Schedule%20Widget.js).
 
@@ -85,7 +89,8 @@ The script is also in this repository: [ios-scriptable/Schedule Widget.js](ios-s
 
 - Countdowns tick live: iOS draws them itself.
 - iOS decides when a widget is redrawn. The script asks for a redraw at the next start or end of a class, but switching to the next class can lag a few minutes. Until then a finished countdown counts up from 0.
-- Tapping the widget or the ⚙ opens the editor in Safari. A web app added to the Home Screen keeps its own storage, separate from Safari: edit the schedule in one place.
+- Medium and large widgets have ‹ › and ⚙ in the top right corner. Scriptable widgets cannot change in place (every tap opens an app), so the arrows open the editor in Safari on the previous or next day, where the arrows keep flipping days; ⚙ opens the settings. Small widgets get one tap target from iOS, so they have no buttons: a tap opens the editor.
+- Every tap sends the widget's schedule to the editor with the link, so Safari always shows it, even when its own copy is empty.
 - It works offline and uses no battery in the background: the script runs only when iOS redraws the widget.
 
 ### Develop
