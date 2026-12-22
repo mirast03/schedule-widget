@@ -9,7 +9,7 @@ export default defineConfig({
   base,
   plugins: [
     react(),
-    // Installable app that works offline. A new version is used the next time the app is opened.
+    // Installable app that works offline. A new version is picked up and loaded at once (src/main.tsx).
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
