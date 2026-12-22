@@ -39,9 +39,16 @@ export function deleteSubject(s: Schedule, id: string): Schedule {
   return touch(s, { subjects: s.subjects.filter((x) => x.id !== id), lessons: s.lessons.filter((l) => l.subjectId !== id) })
 }
 
+/**
+ * Adds or replaces a class. When the class moves to another subject (for example a fixed typo in its name)
+ * and the old subject has no classes left, the old subject goes too.
+ */
 export function saveLesson(s: Schedule, lesson: Lesson): Schedule {
-  const exists = s.lessons.some((l) => l.id === lesson.id)
-  return touch(s, { lessons: exists ? s.lessons.map((l) => (l.id === lesson.id ? lesson : l)) : [...s.lessons, lesson] })
+  const old = s.lessons.find((l) => l.id === lesson.id)
+  const lessons = old ? s.lessons.map((l) => (l.id === lesson.id ? lesson : l)) : [...s.lessons, lesson]
+  const orphan = old && old.subjectId !== lesson.subjectId && !lessons.some((l) => l.subjectId === old.subjectId)
+  const subjects = orphan ? s.subjects.filter((x) => x.id !== old.subjectId) : s.subjects
+  return touch(s, { lessons, subjects })
 }
 
 export function deleteLesson(s: Schedule, id: string): Schedule {

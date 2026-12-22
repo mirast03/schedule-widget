@@ -18,7 +18,11 @@ export function Modal({ title, onClose, children, footer, small }: Props) {
   })
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
+    // Escape closes only the top dialog (a question can be open over a form).
+    const onKey = (e: KeyboardEvent) => {
+      const dialogs = document.querySelectorAll('.modal')
+      if (e.key === 'Escape' && dialogs[dialogs.length - 1] === ref.current) close.current()
+    }
     document.addEventListener('keydown', onKey)
     document.body.classList.add('no-scroll')
     // Focus the first field, or the dialog itself, for keyboard users.

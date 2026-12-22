@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import exampleJson from '../../../schema/example.json'
 import testCases from '../../../schema/test-cases.json'
 import { decodeInput, encodeCode, ImportError, parseSchedule, receive, sameSchedule } from './code'
-import { copyDay, copyPlan, ensureSubject, setDayWeekly } from './edit'
+import { copyDay, copyPlan, ensureSubject, saveLesson, setDayWeekly } from './edit'
 import { findOverlaps, lessonsOn, suggestStart, widgetState } from './schedule'
 
 const example = parseSchedule(exampleJson)
@@ -114,6 +114,24 @@ describe('schedule codes', () => {
   it('keeps unknown fields for newer features', () => {
     const s = decodeInput(JSON.stringify({ ...example, exceptions: [{ a: 1 }] })) as unknown as Record<string, unknown>
     expect(s.exceptions).toEqual([{ a: 1 }])
+  })
+})
+
+describe('saving a class', () => {
+  it('drops the old subject when its last class moves to another subject', () => {
+    const [withTypo, typo] = ensureSubject(example, 'Calculsu')
+    const lesson = { ...example.lessons[0], id: 'x', subjectId: typo.id }
+    const s = saveLesson(withTypo, lesson)
+    expect(s.subjects.some((x) => x.id === typo.id)).toBe(true)
+    const fixed = saveLesson(s, { ...lesson, subjectId: example.lessons[0].subjectId })
+    expect(fixed.subjects.some((x) => x.id === typo.id)).toBe(false)
+    expect(fixed.subjects).toHaveLength(example.subjects.length)
+  })
+  it('keeps a subject that still has classes', () => {
+    const l = example.lessons[0]
+    const other = example.subjects.find((x) => x.id !== l.subjectId)!
+    const s = saveLesson(example, { ...l, subjectId: other.id })
+    expect(s.subjects).toHaveLength(example.subjects.length)
   })
 })
 
