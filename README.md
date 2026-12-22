@@ -56,6 +56,8 @@ cd mac
 ./build.sh             # only build mac/build/Schedule Widget.app
 ```
 
+Energy: the widget stops completely while it is covered by windows, hidden, or the screen is off or locked. Otherwise it redraws once a minute; only in the hour before and during a class, when a countdown shows seconds, the countdown text alone redraws every second. Measured on an Apple silicon Mac: 0.0% CPU when covered or far from a class, about 0.4% while a seconds countdown is visible. To measure: `SW_ASSUME_VISIBLE=1 SW_SCHEDULE_FILE=test.json "build/Schedule Widget.app/Contents/MacOS/ScheduleDesktopWidget"` and `top -pid <pid> -stats pid,cpu,idlew,power`.
+
 Check that clicks reach the header buttons (no Accessibility access needed): `SW_SELFTEST=1 "build/Schedule Widget.app/Contents/MacOS/ScheduleDesktopWidget"` clicks the gear, the arrows and *Today* with synthetic events and prints what happened.
 
 ### Getting the schedule into the widget

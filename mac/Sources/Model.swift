@@ -239,15 +239,17 @@ extension Schedule {
 
 // MARK: - Redrawing
 
-/// The next moment the widget looks different: the next second while a countdown shows seconds
-/// (under an hour), otherwise the next minute (the clock, lesson boundaries and "2h 5m" all change on minutes).
+/// The next moment the widget looks different apart from the seconds of a countdown: the next whole minute.
+/// The clock, class starts and ends, "2h 5m" and the switch to a seconds countdown all happen on whole minutes.
 func nextRedraw(_ schedule: Schedule?, now: Date) -> Date {
     let t = now.timeIntervalSinceReferenceDate
-    let nextMinute = Date(timeIntervalSinceReferenceDate: (t / 60).rounded(.down) * 60 + 60)
-    let nextSecond = Date(timeIntervalSinceReferenceDate: t.rounded(.down) + 1)
-    guard let s = schedule, !s.isEmpty else { return nextMinute }
+    return Date(timeIntervalSinceReferenceDate: (t / 60).rounded(.down) * 60 + 60)
+}
+
+/// Whether a countdown shows seconds ("29:59": under an hour to the end of the current class or the next
+/// start), so the seconds clock must tick.
+func showsSeconds(_ schedule: Schedule?, now: Date) -> Bool {
+    guard let s = schedule, !s.isEmpty else { return false }
     let st = s.state(at: now)
-    let targets = [st.current?.end, st.next?.start].compactMap { $0 }
-    let showsSeconds = targets.contains { $0.timeIntervalSince(now) <= 3600 }
-    return showsSeconds ? nextSecond : nextMinute
+    return [st.current?.end, st.next?.start].compactMap { $0 }.contains { $0.timeIntervalSince(now) <= 3600 }
 }

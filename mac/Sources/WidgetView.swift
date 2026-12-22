@@ -57,8 +57,43 @@ let headerSpacing: CGFloat = 6
 let widgetPadding: CGFloat = 12
 let widgetWidth: CGFloat = 252
 
+/// Ticks every second, but only while a countdown with seconds is on screen (App.swift turns it on and off).
+final class SecondsClock: ObservableObject {
+    @Published private(set) var now = Date()
+    private var timer: Timer?
+    var isRunning: Bool { timer != nil }
+
+    func run(_ on: Bool) {
+        guard on != isRunning else { return }
+        timer?.invalidate()
+        timer = nil
+        guard on else { return }
+        now = Date()
+        let nextSecond = Date(timeIntervalSinceReferenceDate: now.timeIntervalSinceReferenceDate.rounded(.down) + 1)
+        let t = Timer(fire: nextSecond, interval: 1, repeats: true) { [weak self] _ in self?.now = Date() }
+        t.tolerance = 0.1
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+}
+
+/// "29:59", "2h 5m". Watches the seconds clock by itself, so a tick redraws just this text.
+struct Countdown: View {
+    @ObservedObject var seconds: SecondsClock
+    let minuteNow: Date
+    let target: Date
+    let l: L10n
+    let format: (String) -> String
+
+    var body: some View {
+        let now = seconds.isRunning ? max(seconds.now, minuteNow) : minuteNow
+        Text(format(l.countdown(Int(target.timeIntervalSince(now).rounded(.down)))))
+    }
+}
+
 struct WidgetView: View {
     @ObservedObject var clock: Clock
+    var seconds = SecondsClock()
     @ObservedObject var store: Store
     /// ImageRenderer cannot draw the system blur, so snapshots use a plain background.
     var snapshot = false
@@ -134,19 +169,18 @@ struct WidgetView: View {
 
     @ViewBuilder
     func content(_ st: WidgetState, now: Date, l: L10n) -> some View {
-        let secs = { (d: Date) in Int(d.timeIntervalSince(now).rounded(.down)) }
         let nextToday = st.nextDaysAhead == 0 ? st.next : nil
 
         if let c = st.current {
             let total = c.end.timeIntervalSince(c.start)
-            mainCard(label: l.t(.now), o: c, timer: l.countdown(secs(c.end)), timerLabel: l.t(.left),
+            mainCard(label: l.t(.now), o: c, timer: countdown(to: c.end, l: l), timerLabel: l.t(.left),
                      progress: now.timeIntervalSince(c.start) / total)
             if let n = nextToday {
-                smallNext(title: l.t(.next), o: n, after: l.t(.inTime, ["t": l.countdown(secs(n.start))]), l: l)
+                smallNext(title: l.t(.next), o: n, l: l)
             }
         } else if let n = nextToday {
             let noneStarted = st.today.first.map { $0.start > now } ?? false
-            mainCard(label: l.t(noneStarted ? .firstClass : .nextClass), o: n, timer: l.countdown(secs(n.start)),
+            mainCard(label: l.t(noneStarted ? .firstClass : .nextClass), o: n, timer: countdown(to: n.start, l: l),
                      timerLabel: l.t(.untilStart), progress: nil)
         } else {
             VStack(alignment: .leading, spacing: 4) {
@@ -156,7 +190,7 @@ struct WidgetView: View {
                     let day = st.nextDaysAhead == 1 ? l.t(.tomorrow) : l.weekdayLong(n.day)
                     Text(l.t(.nextOn, ["day": day, "time": formatTime(n.startMin)]))
                         .font(.system(size: 11)).foregroundStyle(.white.opacity(0.75))
-                    smallNext(title: "", o: n, after: l.t(.inTime, ["t": l.countdown(secs(n.start))]), l: l)
+                    smallNext(title: "", o: n, l: l)
                         .padding(.top, 4)
                 }
             }
@@ -208,7 +242,12 @@ struct WidgetView: View {
 
     func span(_ o: Occurrence) -> String { "\(formatTime(o.startMin))–\(formatTime(o.endMin))" }
 
-    func mainCard(label: String, o: Occurrence, timer: String, timerLabel: String, progress: Double?) -> some View {
+    /// A countdown text. Only these texts redraw every second (see Countdown), not the whole widget.
+    func countdown(to target: Date, l: L10n, format: @escaping (String) -> String = { $0 }) -> Countdown {
+        Countdown(seconds: seconds, minuteNow: clock.now, target: target, l: l, format: format)
+    }
+
+    func mainCard(label: String, o: Occurrence, timer: Countdown, timerLabel: String, progress: Double?) -> some View {
         let color = Color(hex: o.subject.color)
         return VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.system(size: 9.5, weight: .bold)).kerning(1).foregroundStyle(color)
@@ -217,7 +256,7 @@ struct WidgetView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(timer).font(.system(size: 17, weight: .bold).monospacedDigit()).foregroundStyle(.white)
+                    timer.font(.system(size: 17, weight: .bold).monospacedDigit()).foregroundStyle(.white)
                     Text(timerLabel).font(.system(size: 9.5)).foregroundStyle(.white.opacity(0.6))
                 }
             }
@@ -239,13 +278,13 @@ struct WidgetView: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(color.opacity(0.14)))
     }
 
-    func smallNext(title: String, o: Occurrence, after: String, l: L10n) -> some View {
+    func smallNext(title: String, o: Occurrence, l: L10n) -> some View {
         HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 2).fill(Color(hex: o.subject.color)).frame(width: 3, height: 26)
             VStack(alignment: .leading, spacing: 1) {
                 Text((title.isEmpty ? "" : title + ": ") + o.subject.name + (o.lesson.room.isEmpty ? "" : " · " + o.lesson.room))
                     .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
-                Text("\(l.weekdayShort(o.day)) \(span(o)) · \(after)")
+                countdown(to: o.start, l: l) { "\(l.weekdayShort(o.day)) \(span(o)) · " + l.t(.inTime, ["t": $0]) }
                     .font(.system(size: 10).monospacedDigit()).foregroundStyle(.white.opacity(0.65))
             }
         }

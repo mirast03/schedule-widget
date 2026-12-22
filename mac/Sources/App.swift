@@ -24,7 +24,9 @@ final class Store: ObservableObject {
 
     private var watcher: DispatchSourceFileSystemObject?
 
-    init(file: URL = Store.folder.appendingPathComponent("schedule.json")) {
+    /// SW_SCHEDULE_FILE=/path/to/schedule.json runs the widget on another file (for measuring and testing).
+    init(file: URL = ProcessInfo.processInfo.environment["SW_SCHEDULE_FILE"].map { URL(fileURLWithPath: $0) }
+            ?? Store.folder.appendingPathComponent("schedule.json")) {
         self.file = file
         load()
     }
@@ -128,6 +130,7 @@ final class WidgetWindow: NSWindow {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let store = Store()
     let clock = Clock()
+    let seconds = SecondsClock()
     var window: WidgetWindow!
     var host: DragHost<WidgetView>!
     var statusItem: NSStatusItem!
@@ -139,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        host = DragHost(rootView: WidgetView(clock: clock, store: store))
+        host = DragHost(rootView: WidgetView(clock: clock, seconds: seconds, store: store))
         host.frame.size = host.fittingSize
 
         window = WidgetWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
@@ -200,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clock.onTick = { [weak self] in
             log.debug("redraw")
             DispatchQueue.main.async { self?.fitWindow() }
+            self?.updateSeconds()
         }
         store.watch()
         storeChanges = store.objectWillChange.sink { [weak self] in
@@ -208,6 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self else { return }
                 if !self.clock.isPaused { self.clock.resume() }
                 self.updateHeaderButtons()
+                self.updateSeconds()
                 self.fitWindow()
             }
         }
@@ -319,7 +324,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case NSWorkspace.screensDidWakeNotification?, NSWorkspace.sessionDidBecomeActiveNotification?, NSWorkspace.didWakeNotification?: screensAsleep = false
         default: break
         }
-        let covered = !window.occlusionState.contains(.visible)
+        // SW_ASSUME_VISIBLE=1 keeps it running when covered, to measure its energy use behind other windows.
+        let covered = !window.occlusionState.contains(.visible) && ProcessInfo.processInfo.environment["SW_ASSUME_VISIBLE"] == nil
         let visible = !isHiddenByUser && !screensAsleep && !covered
         if visible && clock.isPaused {
             log.notice("resume")
@@ -328,6 +334,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             log.notice("pause (hidden: \(self.isHiddenByUser), screen off or locked: \(self.screensAsleep), covered: \(covered))")
             clock.pause()
         }
+        updateSeconds()
+    }
+
+    /// The seconds clock runs only while the widget runs and shows a countdown with seconds.
+    func updateSeconds() {
+        let on = !clock.isPaused && store.shownDay == nil && showsSeconds(store.schedule, now: Date())
+        if on != seconds.isRunning { log.debug("seconds \(on ? "on" : "off")") }
+        seconds.run(on)
     }
 
     /// Resizes the window to the widget, keeping its top left corner in place.

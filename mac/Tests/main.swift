@@ -74,12 +74,15 @@ let tz = TimeZone.current
 func at(_ s: String) -> Date { local(s) }
 // Monday 07:00: next class at 09:00 is 2 h away -> once a minute.
 check(nextRedraw(example, now: at("2027-01-11T07:00:30")) == at("2027-01-11T07:01:00"), "far from a class: next minute")
-// Monday 08:30:10: class in 30 min, countdown shows seconds -> next second.
-check(nextRedraw(example, now: at("2027-01-11T08:30:10")) == at("2027-01-11T08:30:11"), "countdown under an hour: next second")
-check(nextRedraw(example, now: at("2027-01-11T09:20:00")) == at("2027-01-11T09:20:01"), "during a class: next second")
+// Monday 08:30:10: class in 30 min; macOS counts the seconds -> still the next minute.
+check(nextRedraw(example, now: at("2027-01-11T08:30:10")) == at("2027-01-11T08:31:00"), "countdown under an hour: next minute")
+check(nextRedraw(example, now: at("2027-01-11T09:20:00")) == at("2027-01-11T09:21:00"), "during a class: next minute")
 // Saturday: next class on Monday -> once a minute.
 check(nextRedraw(example, now: at("2027-01-09T12:00:05")) == at("2027-01-09T12:01:00"), "weekend: next minute")
 check(nextRedraw(nil, now: at("2027-01-09T12:00:05")) == at("2027-01-09T12:01:00"), "no schedule: next minute")
+check(!showsSeconds(example, now: at("2027-01-11T07:00:30")), "2 h before the first class: no seconds")
+check(showsSeconds(example, now: at("2027-01-11T08:30:10")) && showsSeconds(example, now: at("2027-01-11T09:20:00")), "under an hour, during a class: seconds")
+check(!showsSeconds(example, now: at("2027-01-09T12:00:05")) && !showsSeconds(nil, now: at("2027-01-09T12:00:05")), "weekend, no schedule: no seconds")
 _ = tz
 
 if failures > 0 { print("\(failures) FAILED"); exit(1) }
